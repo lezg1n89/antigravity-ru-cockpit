@@ -1,0 +1,55 @@
+{
+  "antigravity-ru-cockpit": {
+    "enabled": true,
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node \"./hooks/session-start.mjs\"",
+        "timeout": 5
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node \"./hooks/pre-invocation.mjs\"",
+        "timeout": 5
+      }
+    ],
+    "PostInvocation": [
+      {
+        "type": "command",
+        "command": "node \"./hooks/post-invocation.mjs\"",
+        "timeout": 5
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "invoke_subagent|swarm|run_workflow",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"./hooks/pre-tool-guard.mjs\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "read_file|call_mcp_tool|read_resource|list_resources|mcp_.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"./hooks/pre-tool-guard.mjs\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node \"./hooks/stop-plan-guard.mjs\"",
+        "timeout": 5
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "ui": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/src/server.mjs",
+        "--data-dir=${PLUGIN_DATA}"
+      ],
+      "env": {
+        "PLUGIN_DATA": "${PLUGIN_DATA}",
+        "PLUGIN_ROOT": "${PLUGIN_ROOT}"
+      }
+    }
+  }
+}

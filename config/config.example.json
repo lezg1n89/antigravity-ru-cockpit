@@ -1,0 +1,63 @@
+{
+    "plugins":  {
+                    "context7":  {
+                                     "installedFrom":  {
+                                                           "id":  "antigravity-plugins-partners/plugin/context7",
+                                                           "marketplace":  "antigravity-plugins-partners",
+                                                           "version":  "1.0.1"
+                                                       }
+                                 },
+                    "swarm":  {
+                                  "enabled":  true
+                              }
+                },
+    "userSettings":  {
+                         "autoExecutionPolicy":  "CASCADE_COMMANDS_AUTO_EXECUTION_EAGER",
+                         "enableTerminalSandbox":  false,
+                         "globalPermissionGrants":  {
+                                                        "allow":  [
+
+                                                                  ],
+                                                        "deny":  [
+                                                                     "read_file(/Users/<USER>/.hh)",
+                                                                     "read_file(/Users/<USER>/.ssh)",
+                                                                     "read_file(/Users/<USER>/.claude/.credentials.json)",
+                                                                     "write_file(/Users/<USER>/.claude)",
+                                                                     "write_file(.git/)"
+                                                                 ],
+                                                        "ask":  [
+                                                                    "command(rm -rf)",
+                                                                    "command(rmdir /s)",
+                                                                    "command(rd /s)",
+                                                                    "command(del /s)",
+                                                                    "command(regex:.*(Remove-Item|\\bri\\b).*-Recurse.*)",
+                                                                    "command(git push --force)",
+                                                                    "command(git push -f)",
+                                                                    "command(regex:git push .*(--force|-f)\\b.*)",
+                                                                    "command(git reset --hard)",
+                                                                    "command(git clean -f)",
+                                                                    "command(git clean -fd)",
+                                                                    "command(git clean -fdx)",
+                                                                    "command(reg add)",
+                                                                    "command(reg delete)",
+                                                                    "command(reg import)",
+                                                                    "command(schtasks)",
+                                                                    "command(regex:.*Register-ScheduledTask.*)",
+                                                                    "command(sc.exe)",
+                                                                    "command(regex:.*(Set-Service|New-Service|Remove-Service).*)",
+                                                                    "command(winget)",
+                                                                    "command(choco)",
+                                                                    "command(msiexec)",
+                                                                    "command(npm install -g)"
+                                                                ]
+                                                    },
+                         "nonWorkspaceFileAccessPolicy":  "AGENT_SETTING_POLICY_ALLOW",
+                         "orchestratorExecutorModel":  "MODEL_PLACEHOLDER_M532",
+                         "orchestratorModel":  "MODEL_PLACEHOLDER_M437",
+                         "permissionGrantsV2Migrated":  true,
+                         "permissionPreset":  "AGENT_PERMISSION_PRESET_TURBO",
+                         "remoteControlEnabled":  false,
+                         "sandboxEnabledAtV2Migration":  false,
+                         "themeMode":  "THEME_MODE_INHERIT"
+                     }
+}

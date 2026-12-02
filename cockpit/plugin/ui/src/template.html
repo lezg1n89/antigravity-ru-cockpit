@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Русский Командный Пульт</title>
+  <style>/*__INLINE_CSS__*/</style>
+</head>
+<body>
+  <div class="cockpit-root" id="cockpit-root">
+    <div class="cockpit-shell">
+      <!-- Шапка, выбор беседы и переключатель 5 режимов -->
+      <header class="bento-card header-card">
+        <div class="header-top">
+          <div class="project-wrap">
+            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="3" width="8" height="8" rx="1.5"></rect>
+              <rect x="13" y="3" width="8" height="8" rx="1.5"></rect>
+              <rect x="3" y="13" width="18" height="8" rx="1.5"></rect>
+            </svg>
+            <span class="project-name" id="project-name" title="Чтение показателей...">Чтение показателей...</span>
+          </div>
+          <span class="live-pill state-loading tabular" id="live-pill" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="live-pill-text">Чтение...</span>
+          </span>
+        </div>
+
+        <!-- Информационная строка при беседе вне папки проекта -->
+        <div class="clipboard-row hidden" id="clipboard-row">
+          <span class="clipboard-hint">Беседа вне папки проекта:</span>
+          <button type="button" class="btn-subtle" id="btn-copy-path">Скопировать адрес папки</button>
+          <span class="clipboard-path" id="clipboard-path-label" title=""></span>
+        </div>
+
+        <!-- Селектор 10 недавних бесед (виден только в общем глобальном Командном Пульте) -->
+        <div class="session-bar hidden" id="session-bar">
+          <select class="session-select" id="session-select" aria-label="Выбор беседы для просмотра">
+            <option value="">Загрузка списка бесед...</option>
+          </select>
+        </div>
+
+        <!-- Плашка режима просмотра чужой сессии -->
+        <div class="other-session-banner hidden" id="other-session-banner" role="status">
+          <span>Режим просмотра другой сессии — отправка команд в чат заблокирована</span>
+          <button type="button" class="btn-subtle" id="btn-return-host">Вернуться</button>
+        </div>
+
+        <!-- Пятикнопочный переключатель Режима -->
+        <div class="mode-switcher" role="group" aria-label="Режим текущей беседы">
+          <button type="button" class="mode-btn" data-mode="auto"><span class="label-full">Авто</span><span class="label-short">Авто</span></button>
+          <button type="button" class="mode-btn" data-mode="prod"><span class="label-full">1. Продукт 10★</span><span class="label-short">10★</span></button>
+          <button type="button" class="mode-btn" data-mode="tickets"><span class="label-full">2. Тикеты</span><span class="label-short">Тикеты</span></button>
+          <button type="button" class="mode-btn" data-mode="code"><span class="label-full">3. Кодинг</span><span class="label-short">Код</span></button>
+          <button type="button" class="mode-btn" data-mode="chat_docs"><span class="label-full">4. Чат / Доки</span><span class="label-short">Чат/Доки</span></button>
+        </div>
+      </header>
+
+      <!-- Сигнальная зона с правилом приоритета (Состояния 5 и 6) -->
+      <section class="alerts-zone hidden" id="alerts-zone" aria-live="polite">
+        <div class="alert-banner alert-danger hidden" id="drain-alert-banner">
+          <div class="alert-title" id="drain-alert-title">Тревога: возможный слив лимита помощником</div>
+          <div class="alert-desc" id="drain-alert-desc"></div>
+        </div>
+        <div class="alert-banner alert-warning hidden" id="handoff-alert-full">
+          <div class="alert-title" id="handoff-alert-title">Достигнут порог памяти сессии</div>
+          <div class="alert-desc" id="handoff-alert-desc">Рекомендуется сохранить контрольную точку и перейти в чистую сессию.</div>
+          <div class="alert-actions">
+            <button type="button" class="btn-primary" id="btn-banner-handoff">Хэндофф в новую сессию</button>
+            <button type="button" class="btn-subtle" id="btn-banner-snooze">Отложить (+10%)</button>
+          </div>
+        </div>
+        <div class="alert-compact-strip hidden" id="handoff-alert-compact">
+          <span id="handoff-compact-text">Память достигла порога хэндоффа</span>
+          <div class="alert-actions">
+            <button type="button" class="btn-subtle" id="btn-compact-handoff">Хэндофф</button>
+            <button type="button" class="btn-subtle" id="btn-compact-snooze">+10%</button>
+          </div>
+        </div>
+        <div class="alert-banner alert-success hidden" id="new-session-ready-banner" role="status">
+          <div class="alert-title" id="new-session-ready-title">Новая чистая сессия проекта готова</div>
+          <div class="alert-desc" id="new-session-ready-desc">Контекст эстафеты передан в фон на авточтение.</div>
+          <div class="alert-actions">
+            <button type="button" class="btn-success hidden" id="btn-open-new-session">Отправить ссылку на новую сессию в чат</button>
+            <button type="button" class="btn-subtle" id="btn-dismiss-new-session">Скрыть</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ярус 1: Память сессии (512k) и Лимиты Antigravity -->
+      <section class="tier-top">
+        <article class="bento-card" id="card-memory">
+          <div class="card-head">
+            <span class="card-title">
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M12 7v5l3 2"></path>
+              </svg>
+              Память сессии (512k)
+            </span>
+            <span class="card-meta tabular" id="ctx-pct-badge">0.0%</span>
+          </div>
+
+          <div class="ctx-main-row">
+            <div class="ctx-ring-wrap" aria-hidden="true">
+              <svg class="ctx-ring-svg" viewBox="0 0 48 48">
+                <circle class="ctx-ring-bg" cx="24" cy="24" r="19"></circle>
+                <circle class="ctx-ring-fg" id="ctx-ring-fg" cx="24" cy="24" r="19" stroke-dasharray="119.38" stroke-dashoffset="119.38"></circle>
+              </svg>
+              <span class="ctx-ring-pct tabular" id="ctx-ring-text">0%</span>
+            </div>
+            <div class="ctx-numbers">
+              <div class="ctx-left-big tabular" id="ctx-left-big">512k ост.</div>
+              <div class="ctx-subline tabular" id="ctx-subline">занято 0k / 512k</div>
+              <div class="ctx-empty-note hidden" id="ctx-empty-note">Напиши первое сообщение, чтобы начался учёт памяти</div>
+            </div>
+          </div>
+
+          <button type="button" class="compaction-chip tabular" id="btn-compactions" title="Нажмите, чтобы посмотреть историю сжатий контекста в этой сессии">
+            <span id="ctx-compactions-text">Сжатий памяти: 0 (без потерь)</span>
+          </button>
+
+          <div class="ctx-bar-wrap">
+            <div class="linear-track">
+              <div class="linear-fill" id="ctx-linear-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Полоска Рентгена памяти (высота захвата >= 26px) -->
+          <button type="button" class="xray-trigger" id="xray-toggle" aria-expanded="false" title="Нажмите, чтобы раскрыть точный состав памяти">
+            <div class="xray-bar" aria-hidden="true">
+              <div class="xray-seg seg-rules" id="xray-seg-rules" style="width: 100%"></div>
+              <div class="xray-seg seg-user" id="xray-seg-user" style="width: 0%"></div>
+              <div class="xray-seg seg-model" id="xray-seg-model" style="width: 0%"></div>
+              <div class="xray-seg seg-tools" id="xray-seg-tools" style="width: 0%"></div>
+            </div>
+          </button>
+
+          <div class="xray-legend hidden tabular" id="xray-legend">
+            <div class="xray-item"><span class="xray-swatch" style="background: var(--xray-rules)"></span><span id="xray-lbl-rules">Правила: 100%</span></div>
+            <div class="xray-item"><span class="xray-swatch" style="background: var(--xray-user)"></span><span id="xray-lbl-user">Владелец: 0%</span></div>
+            <div class="xray-item"><span class="xray-swatch" style="background: var(--xray-model)"></span><span id="xray-lbl-model">ИИ: 0%</span></div>
+            <div class="xray-item"><span class="xray-swatch" style="background: var(--xray-tools)"></span><span id="xray-lbl-tools">Файлы/Команды: 0%</span></div>
+          </div>
+
+          <!-- Ползунок порога хэндоффа (стабильный DOM, не пересоздаётся при опросе) -->
+          <div class="threshold-box">
+            <div class="threshold-head">
+              <label for="threshold-slider">Порог хэндоффа</label>
+              <strong class="tabular" id="threshold-value-label">70%</strong>
+            </div>
+            <div class="slider-hit-area">
+              <input type="range" class="threshold-slider" id="threshold-slider" min="20" max="95" step="5" value="70" aria-label="Порог памяти для предложения хэндоффа">
+            </div>
+          </div>
+
+          <div class="ctx-actions">
+            <button type="button" class="btn-subtle" id="btn-manual-handoff">Сделать хэндофф сейчас</button>
+          </div>
+        </article>
+
+        <!-- Лимиты Antigravity (5ч и 7д) -->
+        <article class="bento-card" id="card-quotas">
+          <div class="card-head">
+            <span class="card-title">
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 18h16M6 14l4-4 3 3 5-6"></path>
+              </svg>
+              Лимиты Antigravity
+            </span>
+            <span class="card-meta" id="quota-family-badge">Gemini</span>
+          </div>
+          <div id="quotas-body">
+            <div class="quota-unavailable">
+              <span>Чтение показателей пула 5ч/7д...</span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Ярус 2: Затраты токенов -->
+      <section class="bento-card" id="card-tokens">
+        <div class="card-head">
+          <span class="card-title">
+            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v18M5 8h14M5 16h14"></path>
+            </svg>
+            Затраты токенов (новые + кэш)
+          </span>
+          <span class="card-meta tabular" id="tokens-burn-rate">Покой</span>
+        </div>
+        <div class="tokens-grid tabular">
+          <div class="token-tile">
+            <div class="token-period">За сессию</div>
+            <div class="token-total" id="tok-session-total">0</div>
+            <div class="token-split" id="tok-session-split">0 / 0</div>
+          </div>
+          <div class="token-tile">
+            <div class="token-period">За 5 часов</div>
+            <div class="token-total" id="tok-5h-total">0</div>
+            <div class="token-split" id="tok-5h-split">0 / 0</div>
+          </div>
+          <div class="token-tile">
+            <div class="token-period">За 7 дней</div>
+            <div class="token-total" id="tok-7d-total">0</div>
+            <div class="token-split" id="tok-7d-split">0 / 0</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ярус 2.5: План работ (из update_steps) -->
+      <section class="bento-card workplan-card" id="card-workplan">
+        <div class="card-collapse-head">
+          <button type="button" class="card-collapse-btn" id="toggle-workplan" aria-expanded="false">
+            <span class="card-title">
+              <svg class="collapse-chevron" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M6 4l4 4-4 4"></path>
+              </svg>
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"></path>
+              </svg>
+              <span>План работ</span>
+            </span>
+            <span class="workplan-head-right tabular" id="workplan-head-badges">
+              <span class="card-meta" id="workplan-badge">Нет плана</span>
+            </span>
+          </button>
+        </div>
+        <div class="workplan-progress-track hidden" id="workplan-progress-wrap" aria-hidden="true">
+          <div class="workplan-progress-fill" id="workplan-progress-fill" style="width: 0%"></div>
+        </div>
+        <div class="workplan-body hidden" id="workplan-body">
+          <div class="empty-placeholder">Пошаговый план появится, когда агент разобьёт задачу на этапы.</div>
+        </div>
+      </section>
+
+      <div class="global-two-col">
+        <!-- Ярус 3: Субагенты и Рой -->
+        <section class="bento-card" id="card-subagents">
+          <div class="card-collapse-head subagents-collapse-head">
+            <button type="button" class="card-collapse-btn" id="toggle-subagents" aria-expanded="true">
+              <span class="card-title">
+                <svg class="collapse-chevron" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M6 4l4 4-4 4"></path>
+                </svg>
+                <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="5" r="2.5"></circle>
+                  <circle cx="6" cy="18" r="2.5"></circle>
+                  <circle cx="18" cy="18" r="2.5"></circle>
+                  <path d="M12 7.5V12M12 12L6 15.5M12 12L18 15.5"></path>
+                </svg>
+                <span>Субагенты и Рой</span>
+              </span>
+              <div class="subagent-counters tabular" id="subagent-counters">0 раб · 0 гот</div>
+            </button>
+            <button type="button" class="btn-subtle swarm-jump-btn hidden" id="btn-open-swarm-board" title="Мгновенно открыть доску командного Роя в боковой шторке">Доска Роя &#8599;</button>
+          </div>
+          <div class="swarm-jump-hint hidden" id="swarm-jump-hint" role="status"></div>
+          <div class="subagent-list" id="subagent-list">
+            <div class="empty-placeholder">Активных фоновых помощников в этой сессии нет.</div>
+          </div>
+        </section>
+
+        <!-- Ярус 4: Процессы, Щит сторожей и раскрываемые списки -->
+        <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+          <section id="section-processes">
+            <button type="button" class="collapsible-toggle processes-toggle" id="toggle-processes" aria-expanded="false">
+              <span class="processes-toggle-title">
+                <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="14" rx="2"></rect>
+                  <path d="M7 9l3 2.5L7 14M12 14h5"></path>
+                </svg>
+                <span>Процессы и фоновые задачи</span>
+              </span>
+              <span class="processes-head-badges tabular" id="processes-head-badges">
+                <span class="card-meta" id="processes-count">0</span>
+              </span>
+            </button>
+            <div class="collapsible-body hidden" id="processes-body"></div>
+          </section>
+
+          <section class="guards-row">
+            <button type="button" class="bento-card guard-tile guard-btn" id="btn-guard-model" title="Нажмите, чтобы посмотреть журнал перехватов Сторожа моделей">
+              <span class="card-title">Сторож моделей</span>
+              <span class="guard-badge tabular" id="guard-model-badge">Чисто (0)</span>
+            </button>
+            <button type="button" class="bento-card guard-tile guard-btn" id="btn-guard-plan" title="Нажмите, чтобы посмотреть журнал автовозвратов Сторожа плана">
+              <span class="card-title">Сторож плана</span>
+              <span class="guard-badge tabular" id="guard-plan-badge">Чисто (0)</span>
+            </button>
+          </section>
+
+          <section>
+            <button type="button" class="collapsible-toggle" id="toggle-relay" aria-expanded="false">
+              <span>Книга Эстафет проекта</span>
+              <span class="card-meta tabular" id="relay-count">0</span>
+            </button>
+            <div class="collapsible-body hidden" id="relay-body"></div>
+          </section>
+
+          <section>
+            <button type="button" class="collapsible-toggle" id="toggle-plugins" aria-expanded="false">
+              <span>Плагины и скиллы</span>
+              <span class="plugins-head-badges tabular" id="plugins-head-badges">
+                <span class="card-meta" id="plugins-count">0</span>
+              </span>
+            </button>
+            <div class="collapsible-body hidden" id="plugins-body"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Встроенный выдвижной просмотрщик текстов (drawer) -->
+  <div class="drawer-backdrop hidden" id="drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <div class="drawer-head-main">
+          <span class="drawer-title" id="drawer-title">Просмотр документа</span>
+          <span class="drawer-meta tabular hidden" id="drawer-meta"></span>
+        </div>
+        <div class="drawer-head-actions">
+          <button type="button" class="btn-primary hidden" id="btn-drawer-open-swarm" title="Переключиться на живую доску командного Роя">В Рой &#8599;</button>
+          <button type="button" class="btn-subtle hidden" id="btn-drawer-open-chat" title="Перейти в личный диалог этого помощника">Чат агента &#8599;</button>
+          <button type="button" class="btn-subtle" id="btn-drawer-close">Закрыть</button>
+        </div>
+      </div>
+      <div class="drawer-rich hidden" id="drawer-rich-body"></div>
+      <pre class="drawer-body" id="drawer-body"></pre>
+    </div>
+  </div>
+
+  <script>/*__INLINE_JS__*/</script>
+</body>
+</html>

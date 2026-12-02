@@ -1,0 +1,18 @@
+
+# Claude Code / superpowers — личная обвязка агента (НЕ продакшн-код).
+# Прячем всю .claude/ и project CLAUDE.md.
+# База — `.claude/*` (СО ЗВЁЗДОЧКОЙ!), а не `.claude/`: git не может вернуть файл
+# `!`-исключением, если его родительская папка исключена целиком.
+# ВАЖНО: если появятся ОПЕРАЦИОННЫЕ скрипты, нужные проду/VM (деплой, smoke и т.п.) —
+# держи их в tracked-папке (scripts/...), НЕ в .claude/. Если они уже в
+# .claude/skills/<ops-skill>/ — используй пошаговое раскрытие (порядок важен):
+#   .claude/*
+#   !.claude/skills/
+#   .claude/skills/*
+#   !.claude/skills/<ops-skill>/
+.claude/*
+/CLAUDE.md
+.superpowers/
+
+# Word lock/temp файлы (~$...docx)
+~$*

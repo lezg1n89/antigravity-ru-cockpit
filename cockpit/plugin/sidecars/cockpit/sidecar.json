@@ -1,0 +1,21 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "restart_policy": "always",
+  "display_name": "Пульт Сессии",
+  "description": "Живой Русский Командный Пульт текущей беседы: память из 512k, Рентген контекста, родные лимиты, субагенты, 5 режимов и авто-хэндофф на 80%.",
+  "has_web_ui": true,
+  "agent_permissions": {
+    "allows_user_interactions": true
+  },
+  "ui_config": {
+    "display_name": "Пульт Сессии",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "Пульт Сессии"
+      }
+    ]
+  }
+}
