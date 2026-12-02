@@ -1059,4 +1059,58 @@ describe('Тикет 05: Сквозная интеграция счётчико�
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it('перехватывает ловушку Model: "pro" в invoke_subagent и run_workflow (даёт Hydrogen XHigh в Antigravity 2.36-2.37) и заменяет на "inherit"', () => {
+    const tmp = makeTempDir();
+    try {
+      const dataDir = path.join(tmp, 'data');
+
+      const subPro = runHookCli(
+        'pre-tool-guard.mjs',
+        {
+          conversationId: 'pro-trap-1',
+          toolCall: {
+            name: 'invoke_subagent',
+            args: { TypeName: 'research', Model: 'pro', Role: 'Spec Reviewer' },
+          },
+        },
+        { dataDir },
+      );
+      assert.equal(subPro.decision, 'allow');
+      assert.deepEqual(subPro.overwrite, { Model: 'inherit' });
+
+      const subFlash = runHookCli(
+        'pre-tool-guard.mjs',
+        {
+          conversationId: 'pro-trap-1',
+          toolCall: {
+            name: 'invoke_subagent',
+            args: { TypeName: 'research', Model: 'flash', Role: 'File Recon' },
+          },
+        },
+        { dataDir },
+      );
+      assert.equal(subFlash.decision, 'allow');
+      assert.equal(subFlash.overwrite, undefined, 'Model: "flash" для разведки должен оставаться разрешённым');
+
+      const wfPro = runHookCli(
+        'pre-tool-guard.mjs',
+        {
+          conversationId: 'pro-trap-1',
+          toolCall: {
+            name: 'run_workflow',
+            args: {
+              Description: 'Audit',
+              Script: 'res = agent("review", model="pro")',
+            },
+          },
+        },
+        { dataDir },
+      );
+      assert.equal(wfPro.decision, 'allow');
+      assert.equal(wfPro.overwrite?.Script, 'res = agent("review", model="inherit")');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

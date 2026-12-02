@@ -15,14 +15,18 @@ import { runHookSafely } from './_common.mjs';
 export const JUNIOR_RE = /(^flash$|^flash_lite$|hydrogen|flash|haiku)/i;
 export const ALLOWED_HIGH_HYDROGEN_RE = /^gemini[-_\s]*4[-_\s]*hydrogen(?:[-_\s]*tiered)?[-_\s]*(high|xhigh)$/i;
 export const ALLOWED_FLASH_ENUM_RE = /^flash$/i;
+export const PRO_DOWNGRADE_TRAP_RE = /^pro$/i;
 export const FALLBACK_SENIOR_MODEL = 'gemini-4-neon-high';
 
 export function isForbiddenJuniorModel(
   modelStr,
-  { allowHighHydrogen = false, allowFlashTierEnum = false } = {},
+  { allowHighHydrogen = false, allowFlashTierEnum = false, blockProDowngrade = false } = {},
 ) {
   const s = String(modelStr || '').trim();
   if (!s) return false;
+  if (blockProDowngrade && PRO_DOWNGRADE_TRAP_RE.test(s)) {
+    return true;
+  }
   if (allowFlashTierEnum && ALLOWED_FLASH_ENUM_RE.test(s)) {
     return false;
   }
@@ -93,10 +97,10 @@ export function inspectAndSanitizeWorkflowScript(scriptSource) {
   const foundModels = [];
   let changed = false;
 
-  // Проверяем строковые литералы внутри Python-кода, разрешая enum "flash" (= Hydrogen High) и явный Hydrogen High/XHigh, но блокируя flash_lite/haiku/3.8-flash/слабый Hydrogen
+  // Проверяем строковые литералы внутри Python-кода, разрешая enum "flash" (= Hydrogen High) и явный Hydrogen High/XHigh, но блокируя pro (= ловушка Hydrogen XHigh), flash_lite/haiku/3.8-flash/слабый Hydrogen
   const sanitized = scriptSource.replace(/(['"])([^'"\r\n]+)\1/g, (fullMatch, quote, value, offset, src) => {
     const trimmed = value.trim();
-    if (!isForbiddenJuniorModel(trimmed, { allowHighHydrogen: true, allowFlashTierEnum: true })) {
+    if (!isForbiddenJuniorModel(trimmed, { allowHighHydrogen: true, allowFlashTierEnum: true, blockProDowngrade: true })) {
       return fullMatch;
     }
 
@@ -262,7 +266,7 @@ export function handlePreToolGuard(payload = {}, { dataDir } = {}) {
     }
   }
 
-  // Канал 1: invoke_subagent (разрешён Model: "flash", который в Antigravity 2.35 запускает Hydrogen High; блокируются flash_lite/haiku/3.8-flash/слабый Hydrogen)
+  // Канал 1: invoke_subagent (разрешён Model: "flash" = Hydrogen High; перехватываются pro -> ловушка Hydrogen XHigh, flash_lite/haiku/3.8-flash/слабый Hydrogen)
   if (toolName === 'invoke_subagent') {
     const typeName = String(args.TypeName || args.typeName || '').trim();
     const model = String(args.Model || args.model || '').trim();
@@ -271,7 +275,14 @@ export function handlePreToolGuard(payload = {}, { dataDir } = {}) {
       return { decision: 'allow' };
     }
 
-    if (model && isForbiddenJuniorModel(model, { allowHighHydrogen: true, allowFlashTierEnum: true })) {
+    if (
+      model &&
+      isForbiddenJuniorModel(model, {
+        allowHighHydrogen: true,
+        allowFlashTierEnum: true,
+        blockProDowngrade: true,
+      })
+    ) {
       recordGuardHit(dataDir, {
         conversationId,
         tool: 'invoke_subagent',

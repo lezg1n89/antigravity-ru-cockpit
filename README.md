@@ -85,7 +85,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
 
 ## Автотесты и разработка
 
-Репозиторий покрыт `81` автотестом (`cockpit/tests/`):
+Репозиторий покрыт `82` автотестами (`cockpit/tests/`):
 
 ```powershell
 cd cockpit/plugin; npm install; cd ../shell-russifier; npm install; cd ..
