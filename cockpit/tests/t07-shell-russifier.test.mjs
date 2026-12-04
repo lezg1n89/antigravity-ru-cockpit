@@ -1563,3 +1563,401 @@ describe('Тикет 07 (F-26): Модульные тесты строки на�
     assert.equal(tabClicks, 1, 'Должна активироваться вкладка «Рой 3» внутри полосы шторки');
   });
 });
+
+describe('Доска Роя (swarm_board): перевод изолированного plugin:// фрейма, защита контента и синхронизация RU <-> EN', () => {
+  it('agy-ru/swarm-board-bundle.js переводит UI Доски Роя, защищает посты/Raw/имена, пропускает чужие плагины и переключается RU <-> EN', async () => {
+    const tmp = makeTempDir('cockpit-t07-swarm-');
+    try {
+      const { asarPath } = await createSyntheticElectronAsar(tmp, '2.37.0-test');
+      const res = await patchAsar({ appPath: asarPath, skipProcessCheck: true });
+      assert.equal(res.ok, true);
+      assert.ok(res.validatedFiles.includes('agy-ru/swarm-board-ru.js'));
+      assert.ok(res.validatedFiles.includes('agy-ru/swarm-board-bundle.js'));
+
+      const manifest = JSON.parse(asar.extractFile(asarPath, 'agy-ru/manifest.json').toString('utf8'));
+      assert.equal(manifest.swarmBoardTranslation, true);
+      assert.ok(Array.isArray(manifest.ipcChannels) && manifest.ipcChannels.includes('agy-ru:set-lang'));
+
+      const swarmBundleCode = asar.extractFile(asarPath, 'agy-ru/swarm-board-bundle.js').toString('utf8');
+      assert.doesNotThrow(() => new vm.Script(swarmBundleCode, { filename: 'agy-ru/swarm-board-bundle.js' }));
+
+      // 1. Чужой plugin:// фрейм (например наш Пульт Сессии) без маркеров Доски Роя должен быть проигнорирован
+      const otherDom = createFakeDom({ href: 'plugin://cockpit-ui/' });
+      const otherBtn = otherDom.doc.createElement('button');
+      otherBtn.textContent = 'Board';
+      otherDom.doc.body.appendChild(otherBtn);
+      const otherSandbox = {
+        window: otherDom.win,
+        document: otherDom.doc,
+        localStorage: otherDom.win.localStorage,
+        MutationObserver: otherDom.FakeMutationObserver,
+        console,
+      };
+      otherSandbox.globalThis = otherSandbox;
+      new vm.Script(swarmBundleCode, { filename: 'agy-ru/swarm-board-bundle.js' }).runInNewContext(otherSandbox);
+      const otherEngine = otherSandbox.__agyRuSwarmBoard.bootSwarmBoardRu({
+        document: otherDom.doc,
+        window: otherDom.win,
+        initialLang: 'ru',
+      });
+      assert.equal(otherEngine, null, 'Чужой sidecar без маркеров Доски Роя не должен переводиться');
+      assert.equal(otherBtn.textContent, 'Board');
+
+      // 2. Настоящая Доска Роя: проверяем статический и динамический перевод + защищённые зоны контента
+      const { doc, win, FakeMutationObserver } = createFakeDom({ href: 'plugin://swarm-board/' });
+      doc.title = 'Swarm';
+
+      const board = doc.createElement('div');
+      board.id = 'board';
+      board.setAttribute('data-testid', 'swarm-board');
+
+      const tabOverview = doc.createElement('button');
+      tabOverview.textContent = 'Overview';
+      const tabBoard = doc.createElement('button');
+      tabBoard.textContent = 'Board';
+      const tabMembers = doc.createElement('button');
+      tabMembers.textContent = 'Members';
+      const tabGraph = doc.createElement('button');
+      tabGraph.textContent = 'Graph';
+      const tabRaw = doc.createElement('button');
+      tabRaw.textContent = 'Raw';
+      const liveBadge = doc.createElement('span');
+      liveBadge.setAttribute('title', 'Updates automatically');
+      liveBadge.textContent = 'Live';
+
+      const searchInput = doc.createElement('input');
+      searchInput.setAttribute('placeholder', 'Search');
+      searchInput.setAttribute('aria-label', 'Search posts');
+
+      const filterSelect = doc.createElement('select');
+      const optFromAny = doc.createElement('option');
+      optFromAny.textContent = 'From anyone';
+      const optFromWorker = doc.createElement('option');
+      optFromWorker.textContent = 'From architect';
+      filterSelect.appendChild(optFromAny);
+      filterSelect.appendChild(optFromWorker);
+
+      const divider = doc.createElement('div');
+      divider.textContent = 'New';
+
+      const legendMention = doc.createElement('span');
+      legendMention.textContent = '@mention, width = count';
+      const legendAll = doc.createElement('span');
+      legendAll.textContent = '@all posts, drawn by Expand @all';
+
+      const progressWrap = doc.createElement('div');
+      const progBold = doc.createElement('b');
+      progBold.textContent = '3 of 5';
+      progressWrap.appendChild(progBold);
+      progressWrap.appendChild(doc.createTextNode(' tasks done'));
+
+      const statusBadge = doc.createElement('span');
+      statusBadge.textContent = 'Waiting on @coordinator';
+
+      const emptyTitle = doc.createElement('h2');
+      emptyTitle.setAttribute('data-testid', 'swarm-empty-title');
+      emptyTitle.textContent = 'No swarm in this conversation';
+
+      // Защищённые зоны контента (содержат слова из словаря, но НЕ должны переводиться!)
+      const msgBody = doc.createElement('div');
+      msgBody.className = 'msg-body md';
+      const msgP = doc.createElement('p');
+      msgP.textContent = 'Done';
+      msgBody.appendChild(msgP);
+
+      const msgAuthor = doc.createElement('span');
+      msgAuthor.className = 'msg-author';
+      msgAuthor.textContent = 'Board';
+
+      const rawPre = doc.createElement('pre');
+      rawPre.id = 'raw';
+      rawPre.setAttribute('data-testid', 'swarm-raw');
+      rawPre.textContent = 'Active';
+
+      const memberNow = doc.createElement('div');
+      memberNow.className = 'o2-mnow';
+      memberNow.textContent = 'Running';
+
+      for (const el of [
+        tabOverview,
+        tabBoard,
+        tabMembers,
+        tabGraph,
+        tabRaw,
+        liveBadge,
+        searchInput,
+        filterSelect,
+        divider,
+        legendMention,
+        legendAll,
+        progressWrap,
+        statusBadge,
+        emptyTitle,
+        msgBody,
+        msgAuthor,
+        rawPre,
+        memberNow,
+      ]) {
+        board.appendChild(el);
+      }
+      doc.body.appendChild(board);
+
+      const swarmSandbox = {
+        window: win,
+        document: doc,
+        localStorage: win.localStorage,
+        MutationObserver: FakeMutationObserver,
+        console,
+      };
+      swarmSandbox.globalThis = swarmSandbox;
+      new vm.Script(swarmBundleCode, { filename: 'agy-ru/swarm-board-bundle.js' }).runInNewContext(swarmSandbox);
+      const engine = swarmSandbox.__agyRuSwarmBoard.bootSwarmBoardRu({
+        document: doc,
+        window: win,
+        initialLang: 'ru',
+      });
+      assert.ok(engine, 'Движок перевода Доски Роя должен запуститься');
+
+      // Проверяем переводы UI
+      assert.equal(doc.title, 'Рой');
+      assert.equal(tabOverview.textContent, 'Обзор');
+      assert.equal(tabBoard.textContent, 'Доска');
+      assert.equal(tabMembers.textContent, 'Участники');
+      assert.equal(tabGraph.textContent, 'Граф');
+      assert.equal(tabRaw.textContent, 'Исходник');
+      assert.equal(liveBadge.textContent, 'В эфире');
+      assert.equal(liveBadge.getAttribute('title'), 'Обновляется автоматически');
+      assert.equal(searchInput.getAttribute('placeholder'), 'Поиск');
+      assert.equal(searchInput.getAttribute('aria-label'), 'Поиск по сообщениям');
+      assert.equal(optFromAny.textContent, 'От любого');
+      assert.equal(optFromWorker.textContent, 'От architect');
+      assert.equal(divider.textContent, 'Новые');
+      assert.equal(legendMention.textContent, '@упоминание, толщина = кол-во');
+      assert.equal(legendAll.textContent, 'посты @all (видны при «Раскрыть @all»)');
+      assert.equal(progressWrap.textContent, '3 из 5 задач выполнено');
+      assert.equal(statusBadge.textContent, 'Ждёт @coordinator');
+      assert.equal(emptyTitle.textContent, 'В этой беседе нет Роя');
+
+      // Проверяем динамическую вставку нового элемента через MutationObserver
+      const dynBtn = doc.createElement('button');
+      dynBtn.textContent = 'Show 20 earlier posts (40 older)';
+      board.appendChild(dynBtn);
+      assert.equal(dynBtn.textContent, 'Показать ранние посты: 20 (ещё 40)');
+
+      const dynAgo = doc.createElement('span');
+      dynAgo.textContent = 'last seen 5m ago';
+      board.appendChild(dynAgo);
+      assert.equal(dynAgo.textContent, 'был(а) 5 мин назад');
+
+      // Проверяем строгую защиту контента агентов и Raw
+      assert.equal(msgP.textContent, 'Done', 'Текст сообщения агента в .msg-body не должен переводиться');
+      assert.equal(msgAuthor.textContent, 'Board', 'Имя автора в .msg-author не должно переводиться');
+      assert.equal(rawPre.textContent, 'Active', 'Содержимое вкладки #raw не должно переводиться');
+      assert.equal(memberNow.textContent, 'Running', 'Последний пост участника в .o2-mnow не должен переводиться');
+
+      // Проверяем обратное переключение RU -> EN -> RU
+      engine.setLanguage('en');
+      assert.equal(doc.title, 'Swarm');
+      assert.equal(tabBoard.textContent, 'Board');
+      assert.equal(divider.textContent, 'New');
+      assert.equal(statusBadge.textContent, 'Waiting on @coordinator');
+      assert.equal(dynBtn.textContent, 'Show 20 earlier posts (40 older)');
+
+      engine.setLanguage('ru');
+      assert.equal(doc.title, 'Рой');
+      assert.equal(tabBoard.textContent, 'Доска');
+      assert.equal(divider.textContent, 'Новые');
+      assert.equal(statusBadge.textContent, 'Ждёт @coordinator');
+      assert.equal(dynBtn.textContent, 'Показать ранние посты: 20 (ещё 40)');
+
+      engine.destroy();
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('патченный main.js автоматически внедряет перевод в дочерний plugin:// фрейм и рассылает смену языка agy-ru:set-lang', async () => {
+    const tmp = makeTempDir('cockpit-t07-main-swarm-');
+    try {
+      const { asarPath } = await createSyntheticElectronAsar(tmp, '2.37.0-test');
+      await patchAsar({ appPath: asarPath, skipProcessCheck: true });
+
+      const appDir = path.join(tmp, 'unpacked-app');
+      fs.mkdirSync(path.join(appDir, 'agy-ru'), { recursive: true });
+      const patchedMain = asar.extractFile(asarPath, 'main.js').toString('utf8');
+      const swarmBundle = asar.extractFile(asarPath, 'agy-ru/swarm-board-bundle.js').toString('utf8');
+      fs.writeFileSync(path.join(appDir, 'agy-ru', 'swarm-board-bundle.js'), swarmBundle, 'utf8');
+
+      const ipcHandlers = new Map();
+      const appListeners = new Map();
+      const wcListeners = new Map();
+      const executedOnSwarm = [];
+      const executedOnHttps = [];
+
+      const swarmFrame = {
+        url: 'plugin://abc123swarm/',
+        executeJavaScript: async (code) => {
+          executedOnSwarm.push(code);
+          return true;
+        },
+      };
+      const httpsFrame = {
+        url: 'https://example.com/',
+        executeJavaScript: async (code) => {
+          executedOnHttps.push(code);
+          return true;
+        },
+      };
+      const fakeMainFrame = {
+        url: 'http://127.0.0.1:5387/',
+        framesInSubtree: [swarmFrame, httpsFrame],
+      };
+      fakeMainFrame.framesInSubtree.unshift(fakeMainFrame);
+
+      const fakeWebContents = {
+        mainFrame: fakeMainFrame,
+        on: (ev, fn) => {
+          if (!wcListeners.has(ev)) wcListeners.set(ev, []);
+          wcListeners.get(ev).push(fn);
+        },
+      };
+
+      const fakeElectron = {
+        app: {
+          isReady: () => true,
+          getAppPath: () => appDir,
+          on: (ev, fn) => {
+            if (!appListeners.has(ev)) appListeners.set(ev, []);
+            appListeners.get(ev).push(fn);
+          },
+        },
+        ipcMain: {
+          handle: (ch, fn) => ipcHandlers.set(ch, fn),
+          removeHandler: (ch) => ipcHandlers.delete(ch),
+        },
+        webFrameMain: {
+          fromId: (pid, rid) => {
+            if (pid === 10 && rid === 1) return swarmFrame;
+            if (pid === 10 && rid === 2) return httpsFrame;
+            return null;
+          },
+        },
+        webContents: {
+          getAllWebContents: () => [],
+        },
+        BrowserWindow: {
+          getAllWindows: () => [{ webContents: fakeWebContents }],
+        },
+      };
+
+      const fakeHome = path.join(tmp, 'fake-home');
+      fs.mkdirSync(fakeHome, { recursive: true });
+      const fakeOs = { ...os, homedir: () => fakeHome };
+
+      const sandbox = {
+        module: { exports: {} },
+        exports: {},
+        __dirname: appDir,
+        require: (name) => {
+          if (name === 'electron') return fakeElectron;
+          if (name === 'fs') return fs;
+          if (name === 'os') return fakeOs;
+          if (name === 'path') return path;
+          throw new Error('Unexpected require: ' + name);
+        },
+        console,
+        Promise,
+        WeakSet,
+      };
+      new vm.Script(patchedMain, { filename: 'main.js' }).runInNewContext(sandbox);
+
+      assert.ok(ipcHandlers.has('agy-ru:get-lang'), 'Должен зарегистрироваться IPC agy-ru:get-lang');
+      assert.ok(ipcHandlers.has('agy-ru:set-lang'), 'Должен зарегистрироваться IPC agy-ru:set-lang');
+      assert.equal(await ipcHandlers.get('agy-ru:get-lang')(), 'ru');
+
+      // Эмулируем появление окна и загрузку фреймов
+      for (const fn of appListeners.get('web-contents-created') || []) {
+        fn({}, fakeWebContents);
+      }
+      for (const fn of wcListeners.get('did-frame-finish-load') || []) {
+        fn({}, true, 10, 0); // mainFrame — пропускаем
+        fn({}, false, 10, 2); // https:// — пропускаем
+        fn({}, false, 10, 1); // plugin:// — внедряем бандл
+      }
+
+      assert.equal(executedOnHttps.length, 0, 'Внешние https-фреймы не должны получать инъекцию');
+      assert.equal(executedOnSwarm.length, 1, 'Дочерний plugin:// фрейм должен получить бандл Доски Роя');
+      assert.match(executedOnSwarm[0], /bootSwarmBoardRu\(\{initialLang:"ru"\}\)/);
+
+      // Переключение языка на EN должно разослаться во все plugin:// фреймы
+      const nextLang = await ipcHandlers.get('agy-ru:set-lang')({}, 'en');
+      assert.equal(nextLang, 'en');
+      assert.equal(executedOnSwarm.length, 2);
+      assert.match(executedOnSwarm[1], /__agyRuSwarmI18n\.setLanguage\("en"\)/);
+      assert.equal(executedOnHttps.length, 0);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('кнопка [RU] | EN встаёт слева в шапке сразу справа от кнопки поиска (и не уезжает к правым системным кнопкам)', () => {
+    const { doc, win } = createFakeDom({ href: 'http://127.0.0.1:5387/' });
+    const dict = JSON.parse(fs.readFileSync(DICT_PATH, 'utf8'));
+
+    const engine = i18nMod.createI18nEngine({
+      document: doc,
+      window: win,
+      dictionary: dict,
+    });
+    engine.start();
+
+    const toggleBtn = engine.getToggleButton();
+    assert.ok(toggleBtn);
+    assert.equal(toggleBtn.getAttribute('data-agy-ru-docked'), 'fallback');
+    assert.equal(toggleBtn.style.position, 'fixed');
+    assert.equal(toggleBtn.style.left, '196px', 'Запасная позиция должна быть в левой части шапки');
+    assert.equal(toggleBtn.style.right, '', 'Кнопка не должна прилипать к правому краю под кнопками Windows');
+
+    // Эмулируем асинхронный рендер верхней шапки Antigravity: слева [Сайдбар][←][→][🔍], справа [Шторка]
+    const topBar = doc.createElement('header');
+    const leftGroup = doc.createElement('div');
+    leftGroup.className = 'left-nav-group';
+    const sidebarBtn = doc.createElement('button');
+    sidebarBtn.setAttribute('aria-label', 'Toggle Sidebar');
+    const backBtn = doc.createElement('button');
+    backBtn.setAttribute('aria-label', 'Go Back');
+    const fwdBtn = doc.createElement('button');
+    fwdBtn.setAttribute('aria-label', 'Go Forward');
+    const searchWrap = doc.createElement('div');
+    const searchBtn = doc.createElement('button');
+    searchBtn.setAttribute('aria-label', 'Open Search');
+    searchWrap.appendChild(searchBtn);
+
+    leftGroup.appendChild(sidebarBtn);
+    leftGroup.appendChild(backBtn);
+    leftGroup.appendChild(fwdBtn);
+    leftGroup.appendChild(searchWrap);
+
+    const rightGroup = doc.createElement('div');
+    const auxBtn = doc.createElement('button');
+    auxBtn.setAttribute('data-testid', 'toggle-aux-sidebar');
+    rightGroup.appendChild(auxBtn);
+
+    topBar.appendChild(leftGroup);
+    topBar.appendChild(rightGroup);
+    doc.body.appendChild(topBar);
+
+    // MutationObserver должен пересадить кнопку в левую группу сразу после обёртки кнопки поиска
+    assert.equal(toggleBtn.getAttribute('data-agy-ru-docked'), 'left-toolbar');
+    assert.equal(toggleBtn.parentNode, leftGroup);
+    assert.equal(
+      leftGroup.childNodes[leftGroup.childNodes.length - 1],
+      toggleBtn,
+      'Кнопка RU | EN должна встать сразу справа от кнопки поиска в левой группе',
+    );
+    assert.equal(toggleBtn.style.position, 'static');
+    assert.equal(toggleBtn.style.marginLeft, '6px');
+
+    engine.destroy();
+  });
+});

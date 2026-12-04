@@ -164,7 +164,7 @@
     return leading + translated + trailing;
   }
 
-  function elementMatchesIgnored(el) {
+  function elementMatchesIgnored(el, extraSelectors) {
     if (!el || el.nodeType !== 1) return false;
     if (el.tagName && IGNORED_TAGS.has(String(el.tagName).toUpperCase())) {
       return true;
@@ -189,6 +189,15 @@
           // Игнорируем неподдерживаемый селектор
         }
       }
+      if (Array.isArray(extraSelectors) && extraSelectors.length > 0) {
+        for (var e = 0; e < extraSelectors.length; e++) {
+          try {
+            if (el.matches(extraSelectors[e])) return true;
+          } catch (_err2) {
+            // Игнорируем неподдерживаемый селектор
+          }
+        }
+      }
     } else if (typeof el.className === 'string' && el.className) {
       var classes = el.className.split(/\s+/);
       for (var c = 0; c < classes.length; c++) {
@@ -209,14 +218,22 @@
           return true;
         }
       }
+      if (Array.isArray(extraSelectors) && extraSelectors.length > 0) {
+        for (var ex = 0; ex < extraSelectors.length; ex++) {
+          var sel = extraSelectors[ex];
+          if (typeof sel !== 'string') continue;
+          if (sel.charAt(0) === '.' && classes.indexOf(sel.slice(1)) !== -1) return true;
+          if (sel.charAt(0) === '#' && el.id === sel.slice(1)) return true;
+        }
+      }
     }
     return false;
   }
 
-  function shouldSkipNode(node) {
+  function shouldSkipNode(node, extraSelectors) {
     var cur = node && node.nodeType === 1 ? node : node ? node.parentNode : null;
     while (cur && cur.nodeType === 1) {
-      if (elementMatchesIgnored(cur)) return true;
+      if (elementMatchesIgnored(cur, extraSelectors)) return true;
       cur = cur.parentNode;
     }
     return false;
@@ -250,6 +267,8 @@
     var win = opts.window || (typeof window !== 'undefined' ? window : null);
     var storage = opts.storage || (win && win.localStorage ? win.localStorage : null);
     var lookup = buildLookup(opts.dictionary || {});
+    var extraIgnoredSelectors = Array.isArray(opts.extraIgnoredSelectors) ? opts.extraIgnoredSelectors : null;
+    var onLanguageChange = typeof opts.onLanguageChange === 'function' ? opts.onLanguageChange : null;
 
     var originalTextMap = new WeakMap();
     var originalAttrMap = new WeakMap();
@@ -266,7 +285,7 @@
 
     function applyToTextNode(node) {
       if (!node || node.nodeType !== 3) return false;
-      if (shouldSkipNode(node)) return false;
+      if (shouldSkipNode(node, extraIgnoredSelectors)) return false;
 
       var curVal = node.nodeValue;
       if (typeof curVal !== 'string' || !curVal.trim()) return false;
@@ -323,7 +342,7 @@
 
     function applyToElementAttributes(el) {
       if (!el || el.nodeType !== 1) return false;
-      if (shouldSkipNode(el)) return false;
+      if (shouldSkipNode(el, extraIgnoredSelectors)) return false;
       if (typeof el.getAttribute !== 'function' || typeof el.setAttribute !== 'function') return false;
 
       var changed = false;
@@ -381,7 +400,7 @@
         return;
       }
       if (rootNode.nodeType === 1) {
-        if (elementMatchesIgnored(rootNode)) return;
+        if (elementMatchesIgnored(rootNode, extraIgnoredSelectors)) return;
         applyToElementAttributes(rootNode);
       }
       var children = rootNode.childNodes;
@@ -406,12 +425,249 @@
       }
     }
 
+    function applyDockedStyle(btn, dockMode) {
+      if (!btn || !btn.style) return;
+      if (dockMode === 'left-toolbar' || dockMode === 'header') {
+        btn.style.position = 'static';
+        btn.style.top = '';
+        btn.style.left = '';
+        btn.style.right = '';
+        btn.style.zIndex = '';
+        btn.style.marginLeft = '6px';
+        btn.style.marginRight = '0';
+        btn.style.flexShrink = '0';
+        btn.setAttribute('data-agy-ru-docked', dockMode);
+      } else {
+        btn.style.position = 'fixed';
+        btn.style.top = '38px';
+        btn.style.left = '196px';
+        btn.style.right = '';
+        btn.style.zIndex = '2147483000';
+        btn.style.marginLeft = '0';
+        btn.style.marginRight = '0';
+        btn.style.flexShrink = '0';
+        btn.setAttribute('data-agy-ru-docked', 'fallback');
+      }
+    }
+
+    function readElementRect(el) {
+      if (!el || typeof el.getBoundingClientRect !== 'function') return null;
+      try {
+        var r = el.getBoundingClientRect();
+        if (!r || typeof r.width !== 'number' || typeof r.height !== 'number') return null;
+        return r;
+      } catch (_err) {
+        return null;
+      }
+    }
+
+    function hasRealGeometry(r) {
+      return Boolean(r && typeof r.top === 'number' && typeof r.left === 'number' && r.width > 0 && r.height > 0);
+    }
+
+    function liftSingleChildWrapper(el) {
+      var node = el;
+      var parent = node ? node.parentNode : null;
+      var steps = 0;
+      while (
+        steps < 2 &&
+        parent &&
+        parent.nodeType === 1 &&
+        parent !== doc.body &&
+        parent !== doc.documentElement &&
+        parent.childNodes &&
+        parent.childNodes.length === 1 &&
+        parent.parentNode &&
+        parent.parentNode.nodeType === 1
+      ) {
+        node = parent;
+        parent = parent.parentNode;
+        steps++;
+      }
+      return { node: node, parent: parent };
+    }
+
+    function isLeftToolbarSearchOrNavButton(btn) {
+      if (!btn || btn.id === 'agy-ru-lang-toggle' || typeof btn.getAttribute !== 'function') return false;
+      var testId = String(btn.getAttribute('data-testid') || '').toLowerCase();
+      if (
+        testId.indexOf('search') !== -1 ||
+        testId.indexOf('command-palette') !== -1 ||
+        testId.indexOf('quick-open') !== -1 ||
+        testId === 'go-forward' ||
+        testId === 'nav-forward' ||
+        testId === 'go-back' ||
+        testId === 'nav-back' ||
+        testId === 'toggle-sidebar' ||
+        testId === 'toggle-left-sidebar'
+      ) {
+        return true;
+      }
+      var label = (
+        String(btn.getAttribute('aria-label') || '') +
+        ' ' +
+        String(btn.getAttribute('title') || '')
+      ).toLowerCase();
+      if (!label.trim()) return false;
+      return (
+        label.indexOf('search') !== -1 ||
+        label.indexOf('поиск') !== -1 ||
+        label.indexOf('command palette') !== -1 ||
+        label.indexOf('палитра команд') !== -1 ||
+        label.indexOf('quick open') !== -1 ||
+        label.indexOf('go forward') !== -1 ||
+        label.indexOf('вперед') !== -1 ||
+        label.indexOf('вперёд') !== -1 ||
+        label.indexOf('go back') !== -1 ||
+        label.indexOf('назад') !== -1 ||
+        label.indexOf('toggle sidebar') !== -1 ||
+        label.indexOf('боковую панель') !== -1
+      );
+    }
+
+    function findLeftToolbarAnchor() {
+      if (!doc || typeof doc.querySelectorAll !== 'function') return null;
+      var buttons = doc.querySelectorAll('button');
+      if (!buttons || !buttons.length) return null;
+
+      var matched = [];
+      var topLeftIcons = [];
+
+      for (var i = 0; i < buttons.length; i++) {
+        var b = buttons[i];
+        if (!b || b.id === 'agy-ru-lang-toggle') continue;
+        var tid = typeof b.getAttribute === 'function' ? String(b.getAttribute('data-testid') || '') : '';
+        if (tid === 'toggle-aux-sidebar') continue;
+
+        var rect = readElementRect(b);
+        var realGeom = hasRealGeometry(rect);
+
+        if (realGeom) {
+          // Игнорируем кнопки вне левой части верхней панели
+          if (rect.top < 0 || rect.top > 96 || rect.left < 0 || rect.left > 460 || rect.width > 64 || rect.height > 56) {
+            continue;
+          }
+          if (rect.width >= 16 && rect.height >= 16 && rect.width <= 48 && rect.height <= 48) {
+            topLeftIcons.push({ el: b, rect: rect });
+          }
+        }
+
+        if (isLeftToolbarSearchOrNavButton(b)) {
+          matched.push({ el: b, rect: rect, score: realGeom ? rect.left : i });
+        }
+      }
+
+      var chosen = null;
+      if (matched.length > 0) {
+        // Выбираем самую правую кнопку из левой группы навигации/поиска (обычно это лупа поиска)
+        matched.sort(function (a, b) {
+          return b.score - a.score;
+        });
+        chosen = matched[0].el;
+      } else if (topLeftIcons.length >= 2) {
+        // Геометрический фоллбек: берём самую правую иконку из горизонтального ряда в левой верхней полосе
+        var bestRow = [];
+        for (var rIdx = 0; rIdx < topLeftIcons.length; rIdx++) {
+          var baseTop = topLeftIcons[rIdx].rect.top;
+          var row = [];
+          for (var cIdx = 0; cIdx < topLeftIcons.length; cIdx++) {
+            if (Math.abs(topLeftIcons[cIdx].rect.top - baseTop) <= 10) {
+              row.push(topLeftIcons[cIdx]);
+            }
+          }
+          if (row.length > bestRow.length) {
+            bestRow = row;
+          }
+        }
+        if (bestRow.length >= 2) {
+          bestRow.sort(function (a, b) {
+            return b.rect.left - a.rect.left;
+          });
+          chosen = bestRow[0].el;
+        }
+      }
+
+      if (!chosen) return null;
+      var lifted = liftSingleChildWrapper(chosen);
+      if (!lifted.parent || lifted.parent === doc.body || lifted.parent === doc.documentElement) {
+        return null;
+      }
+      var nextSib = null;
+      if (lifted.parent.childNodes && lifted.parent.childNodes.length) {
+        var idx = Array.prototype.indexOf.call(lifted.parent.childNodes, lifted.node);
+        if (idx !== -1 && idx + 1 < lifted.parent.childNodes.length) {
+          nextSib = lifted.parent.childNodes[idx + 1];
+        }
+      }
+      return { host: lifted.parent, beforeNode: nextSib, dockMode: 'left-toolbar' };
+    }
+
+    function findTogglePlacement(explicitContainer) {
+      if (explicitContainer) {
+        return { host: explicitContainer, beforeNode: null, dockMode: 'left-toolbar' };
+      }
+      // Приоритет 1: левая верхняя панель рядом с кнопкой поиска (никогда не наезжает на правые системные кнопки)
+      var leftPlacement = findLeftToolbarAnchor();
+      if (leftPlacement) {
+        return leftPlacement;
+      }
+
+      if (doc && typeof doc.querySelector === 'function') {
+        // Приоритет 2: явный контейнер заголовка окна
+        var barHost =
+          doc.querySelector('[data-testid="titlebar"]') ||
+          doc.querySelector('.titlebar') ||
+          doc.querySelector('[role="banner"]') ||
+          doc.querySelector('header');
+        if (barHost) {
+          return { host: barHost, beforeNode: null, dockMode: 'header' };
+        }
+      }
+      return { host: doc ? doc.body || doc.documentElement : null, beforeNode: null, dockMode: 'fallback' };
+    }
+
+    function placeToggleButton(btn, placement) {
+      if (!btn || !placement || !placement.host) return;
+      applyDockedStyle(btn, placement.dockMode);
+      var host = placement.host;
+      var beforeNode = placement.beforeNode;
+      if (beforeNode && beforeNode !== btn && beforeNode.parentNode === host && typeof host.insertBefore === 'function') {
+        if (btn.parentNode !== host || btn.nextSibling !== beforeNode) {
+          host.insertBefore(btn, beforeNode);
+        }
+        return;
+      }
+      if (btn.parentNode !== host && typeof host.appendChild === 'function') {
+        host.appendChild(btn);
+      }
+    }
+
+    function repositionToggleButton(explicitContainer) {
+      if (!toggleButton || opts.mountToggle === false) return;
+      var docked = typeof toggleButton.getAttribute === 'function' ? toggleButton.getAttribute('data-agy-ru-docked') : '';
+      var detached = !toggleButton.parentNode;
+      if (!detached && docked === 'left-toolbar') return;
+      var placement = findTogglePlacement(explicitContainer || opts.toggleContainer || null);
+      var rank = { fallback: 0, header: 1, 'left-toolbar': 2 };
+      var curRank = Object.prototype.hasOwnProperty.call(rank, docked) ? rank[docked] : -1;
+      var nextRank = Object.prototype.hasOwnProperty.call(rank, placement.dockMode) ? rank[placement.dockMode] : 0;
+      if (detached || nextRank > curRank) {
+        isMutating = true;
+        try {
+          placeToggleButton(toggleButton, placement);
+        } finally {
+          isMutating = false;
+        }
+      }
+    }
+
     function mountToggleButton(targetContainer) {
       if (!doc || typeof doc.createElement !== 'function') return null;
       var existing = typeof doc.getElementById === 'function' ? doc.getElementById('agy-ru-lang-toggle') : null;
       if (existing) {
         toggleButton = existing;
         updateToggleButtonUI();
+        repositionToggleButton(targetContainer);
         return toggleButton;
       }
 
@@ -424,37 +680,21 @@
         btn.style.display = 'inline-flex';
         btn.style.alignItems = 'center';
         btn.style.justifyContent = 'center';
-        btn.style.height = '24px';
-        btn.style.padding = '0 8px';
-        btn.style.borderRadius = '6px';
-        btn.style.border = '1px solid var(--color-border-primary, rgba(148, 163, 184, 0.35))';
-        btn.style.background = 'var(--color-background-secondary, rgba(15, 23, 42, 0.72))';
-        btn.style.color = 'var(--color-text-primary, inherit)';
+        btn.style.height = '22px';
+        btn.style.padding = '0 7px';
+        btn.style.borderRadius = '5px';
+        btn.style.border = '1px solid rgba(127, 127, 127, 0.34)';
+        btn.style.background = 'rgba(127, 127, 127, 0.14)';
+        btn.style.color = 'inherit';
         btn.style.fontFamily = 'var(--font-sans, system-ui, "Segoe UI", sans-serif)';
         btn.style.fontSize = '11px';
         btn.style.fontWeight = '600';
+        btn.style.lineHeight = '20px';
         btn.style.letterSpacing = '0.02em';
+        btn.style.whiteSpace = 'nowrap';
         btn.style.cursor = 'pointer';
         btn.style.userSelect = 'none';
         btn.style.WebkitAppRegion = 'no-drag';
-      }
-
-      var host = targetContainer || null;
-      if (!host && typeof doc.querySelector === 'function') {
-        host =
-          doc.querySelector('[data-testid="titlebar"]') ||
-          doc.querySelector('.titlebar') ||
-          doc.querySelector('[role="banner"]') ||
-          doc.querySelector('header');
-      }
-      if (!host) {
-        host = doc.body || doc.documentElement;
-        if (btn.style) {
-          btn.style.position = 'fixed';
-          btn.style.top = '6px';
-          btn.style.right = '144px';
-          btn.style.zIndex = '2147483000';
-        }
       }
 
       if (typeof btn.addEventListener === 'function') {
@@ -466,9 +706,8 @@
       toggleButton = btn;
       updateToggleButtonUI();
 
-      if (host && typeof host.appendChild === 'function') {
-        host.appendChild(btn);
-      }
+      var placement = findTogglePlacement(targetContainer || null);
+      placeToggleButton(btn, placement);
       return btn;
     }
 
@@ -491,6 +730,13 @@
       }
 
       updateToggleButtonUI();
+      if (onLanguageChange) {
+        try {
+          onLanguageChange(currentLang);
+        } catch (_cbErr) {
+          // Игнорируем ошибку внешнего колбэка смены языка
+        }
+      }
       return currentLang;
     }
 
@@ -507,17 +753,24 @@
       if (ObserverCtor && rootEl && !observer) {
         observer = new ObserverCtor(function (mutations) {
           if (isMutating) return;
+          var hasChildList = false;
           for (var i = 0; i < mutations.length; i++) {
             var m = mutations[i];
             if (m.type === 'characterData' && m.target) {
               applyToTextNode(m.target);
             } else if (m.type === 'attributes' && m.target) {
               applyToElementAttributes(m.target);
-            } else if (m.type === 'childList' && m.addedNodes) {
-              for (var j = 0; j < m.addedNodes.length; j++) {
-                walkAndApply(m.addedNodes[j]);
+            } else if (m.type === 'childList') {
+              hasChildList = true;
+              if (m.addedNodes) {
+                for (var j = 0; j < m.addedNodes.length; j++) {
+                  walkAndApply(m.addedNodes[j]);
+                }
               }
             }
+          }
+          if (hasChildList && opts.mountToggle !== false) {
+            repositionToggleButton();
           }
         });
         observer.observe(rootEl, {

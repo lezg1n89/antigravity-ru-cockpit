@@ -26,12 +26,23 @@
 
     var i18nEngine = null;
     if (i18nMod && typeof i18nMod.createI18nEngine === 'function') {
+      var syncLangToHost = function (lang) {
+        try {
+          if (win && win.__agyRuHud && typeof win.__agyRuHud.setLang === 'function') {
+            win.__agyRuHud.setLang(lang);
+          }
+        } catch (_syncErr) {
+          // Игнорируем недоступный IPC в автономном режиме
+        }
+      };
       i18nEngine = i18nMod.createI18nEngine({
         document: doc,
         window: win,
         dictionary: dictionary,
+        onLanguageChange: syncLangToHost,
       });
       i18nEngine.start();
+      syncLangToHost(i18nEngine.getLanguage());
     }
 
     var chatBar = null;

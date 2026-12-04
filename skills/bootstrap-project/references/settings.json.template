@@ -1,8 +1,0 @@
-{
-  "_comment": "Project-specific guardrails. УНИВЕРСАЛЬНЫЕ уже в ~/.claude/settings.json (deny на секреты/.env/.ssh, ask на rm -rf и force-push, звук afplay по завершению хода) и применяются ко ВСЕМ проектам автоматически. Массивы deny/ask/allow СКЛЕИВАЮТСЯ с глобальными, не заменяют их. Сюда добавляй только специфичное для этого проекта (напр. deny на особую папку секретов, ask на опасную project-команду).",
-  "permissions": {
-    "deny": [],
-    "ask": [],
-    "allow": []
-  }
-}

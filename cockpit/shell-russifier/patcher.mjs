@@ -27,7 +27,7 @@ const { Pickle } = _cjsRequire('@electron/asar/lib/pickle.js');
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export const RUSSIFIER_VERSION = '1.0.0';
+export const RUSSIFIER_VERSION = '1.1.0';
 export const MARKER_MAIN_BEGIN = '/* AGY-RU-MAIN-BEGIN */';
 export const MARKER_MAIN_END = '/* AGY-RU-MAIN-END */';
 export const MARKER_PRELOAD_BEGIN = '/* AGY-RU-PRELOAD-BEGIN */';
@@ -162,6 +162,30 @@ export function validateJsSyntax(code, filename) {
   new vm.Script(code, { filename });
 }
 
+export function buildSwarmBoardDictionary(parsedDict) {
+  const dict = parsedDict && typeof parsedDict === 'object' ? parsedDict : {};
+  const swarmSec = dict.sections && dict.sections.swarmBoard && typeof dict.sections.swarmBoard === 'object'
+    ? dict.sections.swarmBoard
+    : {};
+  const patterns = Array.isArray(dict.patterns)
+    ? dict.patterns.filter((p) => p && typeof p.id === 'string' && p.id.startsWith('swarm-'))
+    : [];
+  const protectedPatterns = Array.isArray(dict.protectedPatterns) ? dict.protectedPatterns.slice() : undefined;
+
+  return {
+    meta: {
+      locale: 'ru-RU',
+      scope: 'swarm-board',
+      offlineOnly: true,
+    },
+    ...(protectedPatterns ? { protectedPatterns } : {}),
+    sections: {
+      swarmBoard: swarmSec,
+    },
+    patterns,
+  };
+}
+
 export function buildClientBundle({ dictionaryPath = DEFAULT_DICT_PATH, injectDir = DEFAULT_INJECT_DIR } = {}) {
   const dictRaw = fs.readFileSync(dictionaryPath, 'utf8');
   // Проверяем валидность JSON-словаря перед встраиванием
@@ -169,10 +193,12 @@ export function buildClientBundle({ dictionaryPath = DEFAULT_DICT_PATH, injectDi
   const i18nSrc = fs.readFileSync(path.join(injectDir, 'i18n.js'), 'utf8');
   const chatBarSrc = fs.readFileSync(path.join(injectDir, 'chat-bar.js'), 'utf8');
   const bootSrc = fs.readFileSync(path.join(injectDir, 'cockpit-shell-ru.js'), 'utf8');
+  const swarmBoardSrc = fs.readFileSync(path.join(injectDir, 'swarm-board-ru.js'), 'utf8');
 
   validateJsSyntax(i18nSrc, 'agy-ru/i18n.js');
   validateJsSyntax(chatBarSrc, 'agy-ru/chat-bar.js');
   validateJsSyntax(bootSrc, 'agy-ru/cockpit-shell-ru.js');
+  validateJsSyntax(swarmBoardSrc, 'agy-ru/swarm-board-ru.js');
 
   const safeDictJson = JSON.stringify(parsedDict).replace(/<\//g, '<\\/');
 
@@ -189,7 +215,22 @@ export function buildClientBundle({ dictionaryPath = DEFAULT_DICT_PATH, injectDi
   ].join('\n');
 
   validateJsSyntax(bundle, 'agy-ru/bundle.js');
-  return { bundle, dictRaw, i18nSrc, chatBarSrc, bootSrc };
+
+  const swarmDict = buildSwarmBoardDictionary(parsedDict);
+  const safeSwarmDictJson = JSON.stringify(swarmDict).replace(/<\//g, '<\\/');
+  const swarmBoardBundle = [
+    '/* Antigravity 2.0 Swarm Board Sidecar Russian Bundle (offline-only) */',
+    '(function (root) {',
+    "  'use strict';",
+    `  root.__AGY_RU_SWARM_DICTIONARY__ = ${safeSwarmDictJson};`,
+    '})(typeof globalThis !== "undefined" ? globalThis : window);',
+    i18nSrc,
+    swarmBoardSrc,
+    '',
+  ].join('\n');
+
+  validateJsSyntax(swarmBoardBundle, 'agy-ru/swarm-board-bundle.js');
+  return { bundle, swarmBoardBundle, dictRaw, i18nSrc, chatBarSrc, bootSrc, swarmBoardSrc };
 }
 
 function buildMainInjectionSnippet() {
@@ -205,21 +246,135 @@ function buildMainInjectionSnippet() {
     "    var _path = require('path');",
     '    var _ipcMain = _electron && _electron.ipcMain;',
     '    var _app = _electron && _electron.app;',
-    '    var _registerHudHandler = function () {',
-    '      if (!_ipcMain || typeof _ipcMain.handle !== "function") return;',
-    '      if (typeof _ipcMain.removeHandler === "function") {',
-    "        try { _ipcMain.removeHandler('agy-ru:read-hud'); } catch (_e) {}",
+    '    var _webFrameMain = _electron && _electron.webFrameMain;',
+    '    var _webContents = _electron && _electron.webContents;',
+    '    var _BrowserWindow = _electron && _electron.BrowserWindow;',
+    "    var _langFile = _path.join(_os.homedir(), '.gemini', 'antigravity', 'cockpit_shell_lang.txt');",
+    "    var _currentLang = 'ru';",
+    '    try {',
+    '      if (_fs.existsSync(_langFile)) {',
+    "        var _savedLang = String(_fs.readFileSync(_langFile, 'utf8') || '').trim();",
+    "        if (_savedLang === 'en' || _savedLang === 'ru') _currentLang = _savedLang;",
     '      }',
-    "      _ipcMain.handle('agy-ru:read-hud', async function () {",
+    '    } catch (_langReadErr) {}',
+    '    var _swarmBundleCache = null;',
+    '    var _readSwarmBundle = function () {',
+    '      if (typeof _swarmBundleCache === "string" && _swarmBundleCache.length > 0) return _swarmBundleCache;',
+    '      var _cands = [];',
+    '      try {',
+    '        if (_app && typeof _app.getAppPath === "function") {',
+    "          _cands.push(_path.join(_app.getAppPath(), 'agy-ru', 'swarm-board-bundle.js'));",
+    '        }',
+    '      } catch (_pErr) {}',
+    "      if (typeof __dirname === 'string') {",
+    "        _cands.push(_path.join(__dirname, '..', 'agy-ru', 'swarm-board-bundle.js'));",
+    "        _cands.push(_path.join(__dirname, 'agy-ru', 'swarm-board-bundle.js'));",
+    '      }',
+    '      for (var _i = 0; _i < _cands.length; _i++) {',
     '        try {',
-    "          var hudFile = _path.join(_os.homedir(), '.gemini', 'antigravity', 'cockpit_hud_status.json');",
-    '          if (!_fs.existsSync(hudFile)) return null;',
-    "          var raw = _fs.readFileSync(hudFile, 'utf8');",
-    '          return JSON.parse(raw);',
-    '        } catch (_err) {',
-    '          return null;',
+    '          if (_cands[_i] && _fs.existsSync(_cands[_i])) {',
+    "            _swarmBundleCache = _fs.readFileSync(_cands[_i], 'utf8');",
+    '            return _swarmBundleCache;',
+    '          }',
+    '        } catch (_rErr) {}',
+    '      }',
+    '      return null;',
+    '    };',
+    '    var _injectSwarmFrame = function (_frame) {',
+    '      try {',
+    '        if (!_frame || typeof _frame.url !== "string" || _frame.url.indexOf("plugin://") !== 0) return;',
+    '        if (typeof _frame.executeJavaScript !== "function") return;',
+    '        var _code = _readSwarmBundle();',
+    '        if (!_code) return;',
+    '        var _bootCall = "\\n;(function(){try{if(window.__agyRuSwarmBoard&&window.__agyRuSwarmBoard.bootSwarmBoardRu){window.__agyRuSwarmBoard.bootSwarmBoardRu({initialLang:" + JSON.stringify(_currentLang) + "});}}catch(_e){}})();";',
+    '        Promise.resolve(_frame.executeJavaScript(_code + _bootCall, false)).catch(function () {});',
+    '      } catch (_injErr) {}',
+    '    };',
+    '    var _broadcastLangToPluginFrames = function (_lang) {',
+    '      try {',
+    '        if (!_BrowserWindow || typeof _BrowserWindow.getAllWindows !== "function") return;',
+    '        var _wins = _BrowserWindow.getAllWindows();',
+    '        var _js = "try{if(window.__agyRuSwarmI18n&&typeof window.__agyRuSwarmI18n.setLanguage===\\"function\\"){window.__agyRuSwarmI18n.setLanguage(" + JSON.stringify(_lang) + ");}}catch(_e){}";',
+    '        for (var _w = 0; _w < _wins.length; _w++) {',
+    '          var _wc = _wins[_w] && _wins[_w].webContents;',
+    '          var _mf = _wc && _wc.mainFrame;',
+    '          var _frames = _mf && Array.isArray(_mf.framesInSubtree) ? _mf.framesInSubtree : [];',
+    '          for (var _f = 0; _f < _frames.length; _f++) {',
+    '            var _fr = _frames[_f];',
+    '            if (_fr && _fr !== _mf && typeof _fr.url === "string" && _fr.url.indexOf("plugin://") === 0 && typeof _fr.executeJavaScript === "function") {',
+    '              Promise.resolve(_fr.executeJavaScript(_js, false)).catch(function () {});',
+    '            }',
+    '          }',
+    '        }',
+    '      } catch (_bcErr) {}',
+    '    };',
+    '    var _attachedWc = typeof WeakSet === "function" ? new WeakSet() : null;',
+    '    var _attachWebContents = function (_wc) {',
+    '      if (!_wc || typeof _wc.on !== "function") return;',
+    '      if (_attachedWc) {',
+    '        if (_attachedWc.has(_wc)) return;',
+    '        _attachedWc.add(_wc);',
+    '      }',
+    "      _wc.on('did-frame-finish-load', function (_ev, _isMainFrame, _frameProcessId, _frameRoutingId) {",
+    '        if (_isMainFrame) return;',
+    '        var _frame = null;',
+    '        try {',
+    '          if (_webFrameMain && typeof _webFrameMain.fromId === "function" && typeof _frameProcessId === "number" && typeof _frameRoutingId === "number") {',
+    '            _frame = _webFrameMain.fromId(_frameProcessId, _frameRoutingId);',
+    '          }',
+    '        } catch (_fErr) {}',
+    '        if (!_frame && _ev && _ev.senderFrame) {',
+    '          _frame = _ev.senderFrame;',
+    '        }',
+    '        if (_frame) {',
+    '          _injectSwarmFrame(_frame);',
     '        }',
     '      });',
+    '    };',
+    '    var _registerHudHandler = function () {',
+    '      if (_ipcMain && typeof _ipcMain.handle === "function") {',
+    '        if (typeof _ipcMain.removeHandler === "function") {',
+    "          try { _ipcMain.removeHandler('agy-ru:read-hud'); } catch (_e) {}",
+    "          try { _ipcMain.removeHandler('agy-ru:get-lang'); } catch (_e) {}",
+    "          try { _ipcMain.removeHandler('agy-ru:set-lang'); } catch (_e) {}",
+    '        }',
+    "        _ipcMain.handle('agy-ru:read-hud', async function () {",
+    '          try {',
+    "            var hudFile = _path.join(_os.homedir(), '.gemini', 'antigravity', 'cockpit_hud_status.json');",
+    '            if (!_fs.existsSync(hudFile)) return null;',
+    "            var raw = _fs.readFileSync(hudFile, 'utf8');",
+    '            return JSON.parse(raw);',
+    '          } catch (_err) {',
+    '            return null;',
+    '          }',
+    '        });',
+    "        _ipcMain.handle('agy-ru:get-lang', async function () {",
+    '          return _currentLang;',
+    '        });',
+    "        _ipcMain.handle('agy-ru:set-lang', async function (_ev, _nextLang) {",
+    "          _currentLang = _nextLang === 'en' ? 'en' : 'ru';",
+    '          try {',
+    '            var _dir = _path.dirname(_langFile);',
+    '            if (!_fs.existsSync(_dir)) _fs.mkdirSync(_dir, { recursive: true });',
+    "            _fs.writeFileSync(_langFile, _currentLang, 'utf8');",
+    '          } catch (_wErr) {}',
+    '          _broadcastLangToPluginFrames(_currentLang);',
+    '          return _currentLang;',
+    '        });',
+    '      }',
+    '      if (_app && typeof _app.on === "function") {',
+    "        _app.on('web-contents-created', function (_ev, _wc) {",
+    '          _attachWebContents(_wc);',
+    '        });',
+    '      }',
+    '      if (_webContents && typeof _webContents.getAllWebContents === "function") {',
+    '        try {',
+    '          var _existingWcs = _webContents.getAllWebContents();',
+    '          for (var _k = 0; _k < _existingWcs.length; _k++) {',
+    '            _attachWebContents(_existingWcs[_k]);',
+    '          }',
+    '        } catch (_wcErr) {}',
+    '      }',
     '    };',
     '    if (_app && typeof _app.isReady === "function" && !_app.isReady() && typeof _app.whenReady === "function") {',
     '      _app.whenReady().then(_registerHudHandler);',
@@ -276,6 +431,14 @@ function buildPreloadInjectionSnippet(inlineBundleCode) {
     '      read: function () {',
     '        if (!_ipcRenderer || typeof _ipcRenderer.invoke !== "function") return Promise.resolve(null);',
     "        return _ipcRenderer.invoke('agy-ru:read-hud');",
+    '      },',
+    '      getLang: function () {',
+    '        if (!_ipcRenderer || typeof _ipcRenderer.invoke !== "function") return Promise.resolve("ru");',
+    "        return _ipcRenderer.invoke('agy-ru:get-lang');",
+    '      },',
+    '      setLang: function (lang) {',
+    '        if (!_ipcRenderer || typeof _ipcRenderer.invoke !== "function") return Promise.resolve("ru");',
+    "        return _ipcRenderer.invoke('agy-ru:set-lang', lang === 'en' ? 'en' : 'ru');",
     '      },',
     '      ensurePinned: _ensurePinnedTab,',
     '    };',
@@ -498,8 +661,8 @@ export async function patchAsar(options = {}) {
       throw new Error(`Повреждённый заголовок ASAR в ${path.basename(bakPath)}.`);
     }
 
-    // 2. Сборка клиентских модулей + локального словаря для agy-ru/ и встроенного sandbox-preload
-    const { bundle, dictRaw, i18nSrc, chatBarSrc, bootSrc } = buildClientBundle({
+    // 2. Сборка клиентских модулей + локального словаря для agy-ru/, Доски Роя и встроенного sandbox-preload
+    const { bundle, swarmBoardBundle, dictRaw, i18nSrc, chatBarSrc, bootSrc, swarmBoardSrc } = buildClientBundle({
       dictionaryPath: options.dictionaryPath || DEFAULT_DICT_PATH,
       injectDir: options.injectDir || DEFAULT_INJECT_DIR,
     });
@@ -511,13 +674,22 @@ export async function patchAsar(options = {}) {
           targetVersion: meta.version,
           offlineOnly: true,
           ipcChannel: 'agy-ru:read-hud',
+          ipcChannels: ['agy-ru:read-hud', 'agy-ru:get-lang', 'agy-ru:set-lang'],
+          swarmBoardTranslation: true,
           patchedAt: new Date().toISOString(),
         },
         null,
         2,
       ) + '\n';
 
-    validatedFiles.push('agy-ru/i18n.js', 'agy-ru/chat-bar.js', 'agy-ru/cockpit-shell-ru.js', 'agy-ru/bundle.js');
+    validatedFiles.push(
+      'agy-ru/i18n.js',
+      'agy-ru/chat-bar.js',
+      'agy-ru/cockpit-shell-ru.js',
+      'agy-ru/swarm-board-ru.js',
+      'agy-ru/bundle.js',
+      'agy-ru/swarm-board-bundle.js',
+    );
 
     let mainEntry = null;
     let preloadEntry = null;
@@ -527,7 +699,9 @@ export async function patchAsar(options = {}) {
       { rel: 'agy-ru/i18n.js', buf: Buffer.from(i18nSrc, 'utf8') },
       { rel: 'agy-ru/chat-bar.js', buf: Buffer.from(chatBarSrc, 'utf8') },
       { rel: 'agy-ru/cockpit-shell-ru.js', buf: Buffer.from(bootSrc, 'utf8') },
+      { rel: 'agy-ru/swarm-board-ru.js', buf: Buffer.from(swarmBoardSrc, 'utf8') },
       { rel: 'agy-ru/bundle.js', buf: Buffer.from(bundle, 'utf8') },
+      { rel: 'agy-ru/swarm-board-bundle.js', buf: Buffer.from(swarmBoardBundle, 'utf8') },
       { rel: 'agy-ru/manifest.json', buf: Buffer.from(manifestRaw, 'utf8') },
     ];
 
@@ -632,7 +806,11 @@ export async function patchAsar(options = {}) {
     }
 
     const stagedFiles = asar.listPackage(stagedPath).map((f) => String(f).replace(/\\/g, '/').replace(/^\/+/, ''));
-    if (!stagedFiles.includes('agy-ru/bundle.js') || !stagedFiles.includes('agy-ru/manifest.json')) {
+    if (
+      !stagedFiles.includes('agy-ru/bundle.js') ||
+      !stagedFiles.includes('agy-ru/swarm-board-bundle.js') ||
+      !stagedFiles.includes('agy-ru/manifest.json')
+    ) {
       throw new Error('Проверка оглавления app.asar.staged провалена: отсутствуют файлы agy-ru/.');
     }
 

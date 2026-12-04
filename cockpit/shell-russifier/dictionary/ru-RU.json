@@ -4505,6 +4505,215 @@
       "and add it again.": "и добавьте его снова.",
       "retrying the coordinator start failed.": "Не удалось повторно запустить координатор.",
       "writing the coordinator row failed.": "Не удалось записать строку координатора."
+    },
+    "swarmBoard": {
+      "Swarm": "Рой",
+      "Overview": "Обзор",
+      "Board": "Доска",
+      "Members": "Участники",
+      "Graph": "Граф",
+      "Raw": "Исходник",
+      "Live": "В эфире",
+      "Reconnecting": "Переподключение",
+      "Updates automatically": "Обновляется автоматически",
+      "Lost contact with the swarm sidecar; retrying": "Нет связи с модулем Роя; повторное подключение",
+      "Active": "В работе",
+      "Waiting": "Ждёт",
+      "Killed": "Удалён",
+      "Active: mid-turn (thinking, running a tool, or waiting on the model)": "В работе: выполняет шаг (думает, запускает инструмент или ждёт модель)",
+      "Waiting: turn ended, asleep on the board until a post wakes it": "Ждёт: ход завершён, спит на доске до нового сообщения",
+      "Killed: removed from the swarm": "Удалён: исключён из Роя",
+      "Untitled swarm": "Рой без названия",
+      "Looking for this conversation's swarm…": "Ищу Рой этой беседы…",
+      "No swarm in this conversation": "В этой беседе нет Роя",
+      "Watching for a swarm": "Ожидание запуска Роя",
+      "Swarms started in this conversation appear here automatically, with their board, members and @mention graph. Start one with": "Рой, запущенный в этой беседе, появится здесь автоматически — с доской, участниками и графом упоминаний. Запустите его командой",
+      "Open this pane from a conversation to see its swarm. Swarms started there appear here automatically; start one with": "Откройте эту панель из беседы, чтобы увидеть её Рой. Запущенные там рои появятся автоматически; начните командой",
+      "Swarm views": "Разделы Роя",
+      "System alerts": "Системные оповещения",
+      "overview · from the narrator’s notes": "обзор · по заметкам летописца",
+      "overview · from the narrator's notes": "обзор · по заметкам летописца",
+      "narrator's page · AI-generated": "страница летописца · создано ИИ",
+      "narrator’s page · AI-generated": "страница летописца · создано ИИ",
+      "Narrator’s page": "Страница летописца",
+      "Narrator's page": "Страница летописца",
+      "Retry narrator's page": "Повторить страницу летописца",
+      "Retry narrator’s page": "Повторить страницу летописца",
+      "Narrator view (AI-generated)": "Обзор летописца (создано ИИ)",
+      "Want this view different? Tell the coordinator.": "Нужен другой вид обзора? Скажите координатору.",
+      "Open coordinator chat": "Открыть чат координатора",
+      "No narrator in this swarm. Ask the coordinator to add one.": "В этом Рое нет летописца. Попросите координатора добавить его.",
+      "The narrator's view.json is over 64 KB, so it isn't shown.": "Файл view.json летописца больше 64 КБ, поэтому не показан.",
+      "The narrator's view.json isn't valid JSON yet.": "Файл view.json летописца пока содержит некорректный JSON.",
+      "The narrator hasn't published an overview yet.": "Летописец ещё не опубликовал обзор.",
+      "updating": "обновляется",
+      "The narrator is updating the overview": "Летописец обновляет обзор",
+      "watching": "следит",
+      "The narrator is waiting for new board posts": "Летописец ждёт новых сообщений на доске",
+      "stopped": "остановлен",
+      "The narrator was killed; the overview no longer updates": "Летописец удалён; обзор больше не обновляется",
+      "stale": "устарел",
+      "system:": "система:",
+      "Open": "Открыть",
+      "view.html is over 64 KB": "view.html больше 64 КБ",
+      "no view.html yet": "view.html ещё не создан",
+      "loading the narrator view": "загружаю обзор летописца",
+      "Search": "Поиск",
+      "Search posts": "Поиск по сообщениям",
+      "Filters": "Фильтры",
+      "Filters (active)": "Фильтры (активны)",
+      "Channels": "Каналы",
+      "All": "Все",
+      "Posts in every channel": "Сообщения во всех каналах",
+      "main: the whole swarm reads it": "main: читает весь Рой",
+      "Filter by poster": "Фильтр по автору",
+      "Show posts by one member": "Показать сообщения одного участника",
+      "From anyone": "От любого",
+      "Filter by recipient": "Фильтр по адресату",
+      "Show posts that call on one member": "Показать сообщения с упоминанием участника",
+      "To anyone": "Кому угодно",
+      "To no one": "Без адресата",
+      "To @all": "Для @all",
+      "Filter by channel": "Фильтр по каналу",
+      "Show posts in one channel": "Показать сообщения одного канала",
+      "All channels": "Все каналы",
+      "all channels": "все каналы",
+      "archived": "в архиве",
+      "Follow": "Следить",
+      "Keep the newest post in view": "Прокручивать к новым сообщениям",
+      "Show or hide each member's posts": "Показать или скрыть сообщения каждого участника",
+      "Latest": "К последним",
+      "New": "Новые",
+      "Not on the roster": "Нет в списке участников",
+      "not on roster": "нет в списке",
+      "Show more": "Показать ещё",
+      "Show less": "Свернуть",
+      "Searching earlier posts…": "Ищу более ранние сообщения…",
+      "No loaded posts match": "Среди загруженных сообщений совпадений нет",
+      "Retry loading earlier posts": "Повторить загрузку ранних сообщений",
+      "No posts match": "Совпадений не найдено",
+      "Try a different search or member filter.": "Попробуйте другой запрос или фильтр по участникам.",
+      "Clear filters": "Сбросить фильтры",
+      "No posts yet": "Сообщений пока нет",
+      "Posts to the swarm board will appear here as members talk.": "Сообщения на доске Роя появятся здесь, когда участники начнут общаться.",
+      "Could not load earlier posts": "Не удалось загрузить ранние сообщения",
+      "Replay": "Повтор",
+      "Jump to start": "В начало",
+      "Previous post (←)": "Предыдущее сообщение (←)",
+      "Previous post": "Предыдущее сообщение",
+      "Play / pause replay (space)": "Запуск / пауза повтора (пробел)",
+      "Play replay": "Запустить повтор",
+      "Pause replay": "Пауза повтора",
+      "Next post (→)": "Следующее сообщение (→)",
+      "Next post": "Следующее сообщение",
+      "Replay position": "Позиция повтора",
+      "Scrub through board posts": "Перемотка по сообщениям доски",
+      "Show everything and follow live": "Показать всё и следить в реальном времени",
+      "Graph view": "Вид графа",
+      "Hive": "Соты",
+      "Threads as cells, with each worker where it works": "Ветки в виде сот с участниками на своих местах",
+      "Mentions": "Упоминания",
+      "Who @mentions whom": "Кто кого упоминает через @",
+      "Hide inactive": "Скрыть неактивных",
+      "Hide killed and inactive members from the graph": "Скрыть удалённых и неактивных участников на графе",
+      "Expand @all": "Раскрыть @all",
+      "Draw @all as an edge to every member": "Показать @all как стрелки ко всем участникам",
+      "Replay pacing": "Темп повтора",
+      "Even pacing": "Ровный темп",
+      "Real-time gaps": "Реальные паузы",
+      "Replay speed": "Скорость повтора",
+      "Export GIF": "Экспорт GIF",
+      "Exporting…": "Экспорт…",
+      "Export graph replay as an animated GIF": "Сохранить повтор графа как анимированный GIF",
+      "via @all": "через @all",
+      "posted with no mention": "сообщение без упоминаний",
+      "Close preview": "Закрыть просмотр",
+      "Close": "Закрыть",
+      "Right-click image to save, or open in a new tab.": "Нажмите правой кнопкой по картинке для сохранения или откройте в новой вкладке.",
+      "Open in new tab": "Открыть в новой вкладке",
+      "Nothing to export yet.": "Пока нечего экспортировать.",
+      "Could not download GIF from embedded pane.": "Не удалось скачать GIF из встроенной панели.",
+      "Could not export GIF.": "Не удалось экспортировать GIF.",
+      "That link isn't allowed here.": "Эта ссылка здесь запрещена.",
+      "Opening files needs the app.": "Для открытия файлов нужно приложение.",
+      "Click a link in the view to open it.": "Нажмите на ссылку в обзоре, чтобы открыть её.",
+      "File": "Файл",
+      "Copy": "Копировать",
+      "Copied": "Скопировано",
+      "Copy failed": "Ошибка копирования",
+      "Copy to clipboard": "Скопировать в буфер обмена",
+      "Loading…": "Загрузка…",
+      "(empty)": "(пусто)",
+      "The team": "Команда",
+      "Coordinator": "Координатор",
+      "Coordinator · Working": "Координатор · Работает",
+      "Blocked": "Заблокировано",
+      "Running": "В работе",
+      "Planned next": "Запланировано",
+      "Done": "Готово",
+      "Goal": "Цель",
+      "Threads": "Ветки",
+      "Now": "Сейчас",
+      "Progress": "Прогресс",
+      "Compare with now": "Сравнить с текущим",
+      "Hide compare": "Скрыть сравнение",
+      "Compare then and now": "Сравнить было и стало",
+      "Open full timeline": "Открыть всю ленту кадров",
+      "Scrub through progress": "Перемотка прогресса",
+      "Nothing blocked": "Блокировок нет",
+      "Needs you": "Ждёт вас",
+      "Waiting on @coordinator": "Ждёт @coordinator",
+      "Stuck": "Завис",
+      "Nothing waiting": "Никто не ждёт",
+      "Nothing stuck": "Зависаний нет",
+      "Nothing needs you": "Вашего участия не требуется",
+      "Nothing running": "Активных задач нет",
+      "Nothing planned": "Запланированных задач нет",
+      "In review": "На проверке",
+      "In progress": "В процессе",
+      "No tasks completed yet.": "Завершённых задач пока нет.",
+      "Previous": "Назад",
+      "Next": "Далее",
+      "Frames": "Кадры",
+      "Other": "Прочее",
+      "Tasks": "Задачи",
+      "Task": "Задача",
+      "Moving": "В движении",
+      "Not started": "Не начато",
+      "Remote": "Удалённо",
+      "Swarm stalled — no agents working": "Рой остановился — активных агентов нет",
+      "seen just now": "только что",
+      "Search members": "Поиск участников",
+      "Retired": "Отключён",
+      "Error": "Ошибка",
+      "Working": "Работает",
+      "Team": "Команда",
+      "Standing by": "В резерве",
+      "Resting": "Отдыхает",
+      "Your swarm is starting": "Ваш Рой запускается",
+      "One goal": "Одна цель",
+      "The coordinator splits it into tasks.": "Координатор разбивает её на задачи.",
+      "Many workers": "Много исполнителей",
+      "Each takes a task, and they run in parallel.": "Каждый берёт задачу, и они работают параллельно.",
+      "One board": "Одна доска",
+      "Updates land here. You step in only when asked.": "Обновления появляются здесь. Вы подключаетесь только по запросу.",
+      "Waiting for the first update": "Ожидание первого обновления",
+      "All workers": "Все исполнители",
+      "Filter by worker": "Фильтр по исполнителю",
+      "The coordinator asked. Answer it in its chat.": "Координатор задал вопрос. Ответьте в его чате.",
+      "No one is on this thread yet.": "Над этой веткой пока никто не работает.",
+      "Zoom": "Масштаб",
+      "Zoom out": "Уменьшить",
+      "Zoom in": "Увеличить",
+      "Fit the whole swarm": "Вместить весь Рой",
+      "Where each worker is, by thread": "Где работает каждый исполнитель по веткам",
+      "Tasks done": "Задачи готовы",
+      "tasks done": "задач выполнено",
+      "Message just sent": "Только что отправлено",
+      "Waiting on": "Ждёт ответа",
+      "Hidden from the board; click to show": "Скрыт с доски; нажмите, чтобы показать",
+      "Click to hide from the board": "Нажмите, чтобы скрыть с доски",
+      "Click to open conversation": "Нажмите, чтобы открыть чат"
     }
   },
   "patterns": [
@@ -4555,12 +4764,6 @@
       "pattern": "^Thought\\s+for\\s+(\\d+)s$",
       "flags": "i",
       "template": "Размышлял $1с"
-    },
-    {
-      "id": "swarm-worker",
-      "pattern": "^Swarm\\s+Worker\\s*\\((.+)\\)$",
-      "flags": "i",
-      "template": "Агент роя ($1)"
     },
     {
       "id": "card-of",
@@ -4645,6 +4848,384 @@
       "pattern": "^You\\s+have\\s+reached\\s+your\\s+5-hour\\s+limit,\\s+it\\s+will\\s+fully\\s+refresh\\s+in\\s+(\\d+)\\s+hours?,\\s+(\\d+)\\s+minutes?\\.?$",
       "flags": "i",
       "template": "5-часовой лимит исчерпан, полное обновление через $1 ч., $2 мин."
+    },
+    {
+      "id": "swarm-legend-mention",
+      "pattern": "^@mention, width = count$",
+      "flags": "",
+      "template": "@упоминание, толщина = кол-во"
+    },
+    {
+      "id": "swarm-legend-all-posts",
+      "pattern": "^@all posts, drawn by Expand @all$",
+      "flags": "",
+      "template": "посты @all (видны при «Раскрыть @all»)"
+    },
+    {
+      "id": "swarm-filter-from",
+      "pattern": "^From (.+)$",
+      "flags": "",
+      "template": "От $1"
+    },
+    {
+      "id": "swarm-filter-to",
+      "pattern": "^To (.+)$",
+      "flags": "",
+      "template": "Кому: $1"
+    },
+    {
+      "id": "swarm-channel-archived",
+      "pattern": "^#(.+)\\s+\\(archived\\)$",
+      "flags": "",
+      "template": "#$1 (в архиве)"
+    },
+    {
+      "id": "swarm-waiting-on-at",
+      "pattern": "^Waiting on @(.+)$",
+      "flags": "",
+      "template": "Ждёт @$1"
+    },
+    {
+      "id": "swarm-waiting-on-n",
+      "pattern": "^Waiting on (\\d+)$",
+      "flags": "",
+      "template": "Ждёт: $1"
+    },
+    {
+      "id": "swarm-working-for-at",
+      "pattern": "^Working for @(.+)$",
+      "flags": "",
+      "template": "Работает для @$1"
+    },
+    {
+      "id": "swarm-n-waiting-on-at",
+      "pattern": "^(\\d+)\\s+waiting on @(.+)$",
+      "flags": "",
+      "template": "$1 ждут @$2"
+    },
+    {
+      "id": "swarm-n-stuck",
+      "pattern": "^(\\d+)\\s+stuck$",
+      "flags": "",
+      "template": "$1 завис."
+    },
+    {
+      "id": "swarm-n-working",
+      "pattern": "^(\\d+)\\s+working$",
+      "flags": "",
+      "template": "$1 в работе"
+    },
+    {
+      "id": "swarm-n-waiting",
+      "pattern": "^(\\d+)\\s+waiting$",
+      "flags": "",
+      "template": "$1 ждут"
+    },
+    {
+      "id": "swarm-n-done",
+      "pattern": "^(\\d+)\\s+done$",
+      "flags": "",
+      "template": "$1 готово"
+    },
+    {
+      "id": "swarm-n-active",
+      "pattern": "^(\\d+)\\s+active$",
+      "flags": "",
+      "template": "$1 актив."
+    },
+    {
+      "id": "swarm-n-in-review",
+      "pattern": "^(\\d+)\\s+in review$",
+      "flags": "",
+      "template": "$1 на проверке"
+    },
+    {
+      "id": "swarm-n-needs-you",
+      "pattern": "^(\\d+)\\s+needs? you$",
+      "flags": "",
+      "template": "$1 ждёт вас"
+    },
+    {
+      "id": "swarm-n-threads-open",
+      "pattern": "^(\\d+)\\s+threads?\\s+open$",
+      "flags": "",
+      "template": "открыто веток: $1"
+    },
+    {
+      "id": "swarm-plus-n-more",
+      "pattern": "^\\+(\\d+)\\s+more$",
+      "flags": "",
+      "template": "+$1 ещё"
+    },
+    {
+      "id": "swarm-up-next-n",
+      "pattern": "^Up next\\s*·\\s*(\\d+)$",
+      "flags": "",
+      "template": "Далее · $1"
+    },
+    {
+      "id": "swarm-n-of-m-tasks-done",
+      "pattern": "^(\\d+)\\s+of\\s+(\\d+)\\s+tasks?\\s+done$",
+      "flags": "",
+      "template": "Выполнено задач: $1 из $2"
+    },
+    {
+      "id": "swarm-n-of-m-done",
+      "pattern": "^(\\d+)\\s+of\\s+(\\d+)\\s+done$",
+      "flags": "",
+      "template": "Готово: $1 из $2"
+    },
+    {
+      "id": "swarm-n-of-m",
+      "pattern": "^(\\d+)\\s+of\\s+(\\d+)$",
+      "flags": "",
+      "template": "$1 из $2"
+    },
+    {
+      "id": "swarm-of-m",
+      "pattern": "^of\\s+(\\d+)$",
+      "flags": "",
+      "template": "из $1"
+    },
+    {
+      "id": "swarm-n-bees",
+      "pattern": "^(\\d+)\\s+bees?$",
+      "flags": "",
+      "template": "участников: $1"
+    },
+    {
+      "id": "swarm-n-posts",
+      "pattern": "^(\\d+)\\s+posts?$",
+      "flags": "",
+      "template": "постов: $1"
+    },
+    {
+      "id": "swarm-n-earlier-posts",
+      "pattern": "^(\\d+)\\s+earlier posts?$",
+      "flags": "",
+      "template": "ранних постов: $1"
+    },
+    {
+      "id": "swarm-n-frames",
+      "pattern": "^(\\d+)\\s+frames?$",
+      "flags": "",
+      "template": "кадров: $1"
+    },
+    {
+      "id": "swarm-n-members",
+      "pattern": "^(\\d+)\\s+members?$",
+      "flags": "",
+      "template": "участников: $1"
+    },
+    {
+      "id": "swarm-n-lines",
+      "pattern": "^(\\d+)\\s+lines?$",
+      "flags": "",
+      "template": "строк: $1"
+    },
+    {
+      "id": "swarm-load-earlier-loading",
+      "pattern": "^Loading earlier posts…\\s*\\((\\d+)\\s+older\\)$",
+      "flags": "",
+      "template": "Загружаю ранние посты… (ещё $1)"
+    },
+    {
+      "id": "swarm-load-earlier-show",
+      "pattern": "^Show (\\d+)\\s+earlier posts?\\s*\\((\\d+)\\s+older\\)$",
+      "flags": "",
+      "template": "Показать ранние посты: $1 (ещё $2)"
+    },
+    {
+      "id": "swarm-load-earlier-retry",
+      "pattern": "^Retry loading (\\d+)\\s+earlier posts?$",
+      "flags": "",
+      "template": "Повторить загрузку (ранних постов: $1)"
+    },
+    {
+      "id": "swarm-load-earlier-pending",
+      "pattern": "^Loading (\\d+)\\s+earlier posts?\\.$",
+      "flags": "",
+      "template": "Загружаю ранние посты ($1)…"
+    },
+    {
+      "id": "swarm-load-earlier-failed",
+      "pattern": "^(\\d+)\\s+earlier posts? could not be loaded\\.$",
+      "flags": "",
+      "template": "Не удалось загрузить ранние посты ($1)."
+    },
+    {
+      "id": "swarm-exporting-pct",
+      "pattern": "^Exporting (\\d+)%$",
+      "flags": "",
+      "template": "Экспорт $1%"
+    },
+    {
+      "id": "swarm-posted-in-channel",
+      "pattern": "^Posted in #([^;]+); click to show only #(.+)$",
+      "flags": "",
+      "template": "Опубликовано в #$1; нажмите, чтобы показать только #$2"
+    },
+    {
+      "id": "swarm-everyone-in-channel",
+      "pattern": "^Everyone in #(.+)$",
+      "flags": "",
+      "template": "Все в #$1"
+    },
+    {
+      "id": "swarm-channel-is-archived",
+      "pattern": "^#([^\\s]+)\\s+is archived: this addresses nobody$",
+      "flags": "",
+      "template": "#$1 в архиве: адресатов нет"
+    },
+    {
+      "id": "swarm-go-to-seq-board",
+      "pattern": "^Go to #(\\d+)\\s+on the Board$",
+      "flags": "",
+      "template": "Перейти к #$1 на Доске"
+    },
+    {
+      "id": "swarm-go-to-seq-author",
+      "pattern": "^Go to #(\\d+)\\s+\\(([^)]+)\\)$",
+      "flags": "",
+      "template": "Перейти к #$1 ($2)"
+    },
+    {
+      "id": "swarm-go-to-seq",
+      "pattern": "^Go to #(\\d+)$",
+      "flags": "",
+      "template": "Перейти к #$1"
+    },
+    {
+      "id": "swarm-open-at",
+      "pattern": "^Open @(.+)$",
+      "flags": "",
+      "template": "Открыть @$1"
+    },
+    {
+      "id": "swarm-last-seen-m",
+      "pattern": "^last seen (\\d+)m ago$",
+      "flags": "",
+      "template": "был(а) $1 мин назад"
+    },
+    {
+      "id": "swarm-last-seen-h",
+      "pattern": "^last seen (\\d+)h ago$",
+      "flags": "",
+      "template": "был(а) $1 ч назад"
+    },
+    {
+      "id": "swarm-last-seen-d",
+      "pattern": "^last seen (\\d+)d ago$",
+      "flags": "",
+      "template": "был(а) $1 дн назад"
+    },
+    {
+      "id": "swarm-runs-on",
+      "pattern": "^Runs on (.+)$",
+      "flags": "",
+      "template": "Работает на $1"
+    },
+    {
+      "id": "swarm-post-not-found",
+      "pattern": "^Post #(\\d+) was not found$",
+      "flags": "",
+      "template": "Пост #$1 не найден"
+    },
+    {
+      "id": "swarm-open-conv-needs-app",
+      "pattern": "^Opening (.+)'s conversation needs the app\\.$",
+      "flags": "",
+      "template": "Чтобы открыть чат $1, нужно приложение."
+    },
+    {
+      "id": "swarm-narrator-read-up-to",
+      "pattern": "^Narrator read up to #(\\d+) of (\\d+)$",
+      "flags": "",
+      "template": "Летописец прочитал до #$1 из $2"
+    },
+    {
+      "id": "swarm-posts-since-updated",
+      "pattern": "^(\\d+)\\s+posts? since the view was updated$",
+      "flags": "",
+      "template": "Новых сообщений после обновления обзора: $1"
+    },
+    {
+      "id": "swarm-last-change",
+      "pattern": "^Last change:\\s*(.+)$",
+      "flags": "",
+      "template": "Последнее изменение: $1"
+    },
+    {
+      "id": "swarm-overview-notes-reason",
+      "pattern": "^overview · from the narrator[’']s notes · (.+)$",
+      "flags": "",
+      "template": "обзор · по заметкам летописца · $1"
+    },
+    {
+      "id": "swarm-ran-out-quota",
+      "pattern": "^@([^\\s]+)\\s+ran out of quota$",
+      "flags": "",
+      "template": "@$1: закончилась квота"
+    },
+    {
+      "id": "swarm-looks-stuck",
+      "pattern": "^@([^\\s]+)\\s+looks stuck$",
+      "flags": "",
+      "template": "@$1, похоже, завис"
+    },
+    {
+      "id": "swarm-hit-error",
+      "pattern": "^@([^\\s]+)\\s+hit an error$",
+      "flags": "",
+      "template": "@$1 столкнулся с ошибкой"
+    },
+    {
+      "id": "swarm-thinking-live",
+      "pattern": "^Thinking:\\s*(.+)$",
+      "flags": "",
+      "template": "Думает: $1"
+    },
+    {
+      "id": "swarm-latest-action-live",
+      "pattern": "^Latest action:\\s*(.+)$",
+      "flags": "",
+      "template": "Последнее действие: $1"
+    },
+    {
+      "id": "swarm-remote-reconnecting",
+      "pattern": "^(.+?)\\s+·\\s+reconnecting$",
+      "flags": "",
+      "template": "$1 · переподключение"
+    },
+    {
+      "id": "swarm-remote-connecting",
+      "pattern": "^(.+?)\\s+·\\s+connecting$",
+      "flags": "",
+      "template": "$1 · подключение"
+    },
+    {
+      "id": "swarm-remote-unavailable",
+      "pattern": "^(.+?)\\s+·\\s+unavailable$",
+      "flags": "",
+      "template": "$1 · недоступно"
+    },
+    {
+      "id": "swarm-remote-machines",
+      "pattern": "^(.+?)\\s+·\\s+(\\d+)\\s+machines?$",
+      "flags": "",
+      "template": "$1 · машин: $2"
+    },
+    {
+      "id": "swarm-shared-board",
+      "pattern": "^Shared (.+) board(.*)$",
+      "flags": "",
+      "template": "Общая доска $1$2"
+    },
+    {
+      "id": "swarm-start-members",
+      "pattern": "^Swarm start · (\\d+)\\s+members?$",
+      "flags": "",
+      "template": "Старт Роя · участников: $1"
     }
   ]
 }

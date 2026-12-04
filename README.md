@@ -11,14 +11,15 @@
 | Папка | Что делает | Можно взять отдельно |
 | :--- | :--- | :--- |
 | `cockpit/plugin/` | **Русский Командный Пульт («Пульт Сессии»)**: боковая панель MCP App + Sidecar с контролем памяти, лимитов, плана работ, субагентов, процессов и тумблером плагинов за `0` токенов | Да (`-OnlyCockpit`) |
-| `cockpit/shell-russifier/` | **Русификатор окна Antigravity 2.0**: словарь на `4 600+` фраз, переключатель `RU \| EN`, строка показателей над чатом, автооткрытие Пульта, безопасный бэкап и побайтовый откат `app.asar` | Да (`-OnlyRussifier`) |
-| `plugins/core-boosters/` | Главные правила `rules/AGENTS.md` (трёхступенчатая схема экономии квоты `Carbon Medium / Neon High / Hydrogen High`), `humanizer-ru`, `ui-ux-pro-max`, `unlazy`, `context-save` и `context-restore` под Windows 11 | Да (`-OnlyPlugins -PluginNames core-boosters`) |
+| `cockpit/shell-russifier/` | **Русификатор окна Antigravity 2.0 и Доски Роя (`swarm_board`)**: словарь на `4 680+` фраз + `85` шаблонов, переключатель `RU \| EN` в левой шапке у поиска (с синхронизацией Доски Роя), строка показателей над чатом, автооткрытие Пульта, безопасный бэкап и побайтовый откат `app.asar` | Да (`-OnlyRussifier`) |
+| `plugins/core-boosters/` | Главные правила `rules/AGENTS.md` (трёхступенчатая схема экономии квоты `Carbon Medium / Neon High / Hydrogen High` и защита от `Model: "pro"`), `humanizer-ru`, `ui-ux-pro-max`, `unlazy`, `context-save` и `context-restore` под Windows 11 | Да (`-OnlyPlugins -PluginNames core-boosters`) |
+| `plugins/project-harness/` | Стартовая инженерная обвязка репозиториев (`bootstrap-project` + 3 ленивых правила с `trigger: glob` — `0` фоновых токенов вне задач с кодом) | Да (`-OnlyPlugins -PluginNames project-harness`) |
 | `plugins/product-architect/` | 15 навыков продуктового проектирования: `office-hours`, `plan-ceo-review`, `prd-development`, `autoplan`, `strategy-red-team`, `design-consultation`, `design-shotgun` и др. | Да |
 | `plugins/matt-pocock/` | Инженерный цикл по тикетам: `grill-me`, `to-spec`, `to-tickets`, `implement`, `tdd`, `code-review`, `diagnosing-bugs` | Да |
 | `plugins/superpowers/` | Повседневная разработка, отладка и верификация: `systematic-debugging`, `test-driven-development`, `subagent-driven-development`, `verification-before-completion` | Да |
 | `plugins/research-and-office/` | Исследования, схемы и офисные документы: `deep-research`, `archify`, `ppt-master`, `pptx`, `docx`, `xlsx`, `pdf` | Да |
 | `plugins/context7/` | Свежая документация библиотек и фреймворков через MCP | Да |
-| `skills/` | Независимые навыки для `~/.agents/skills`: `graphify`, `code-audit`, `bootstrap-project`, `git-scrap`, `design-options`, `image-prompt`, `career`, `copywriting`, `marketing-psychology`, `offers`, `product-marketing`, `sales-enablement`, `handoff` | Да (`-OnlySkills`) |
+| `skills/` | Независимые навыки для `~/.agents/skills`: `graphify`, `code-audit`, `git-scrap`, `design-options`, `image-prompt`, `career`, `copywriting`, `marketing-psychology`, `offers`, `product-marketing`, `sales-enablement`, `handoff` | Да (`-OnlySkills`) |
 | `config/config.example.json` | Эталон настроек разрешений и моделей Оркестратора (`Carbon Medium` + исполнитель `Neon High`) | Да |
 
 ---
@@ -85,7 +86,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
 
 ## Автотесты и разработка
 
-Репозиторий покрыт `82` автотестами (`cockpit/tests/`):
+Репозиторий покрыт `85` автотестами (`cockpit/tests/`):
 
 ```powershell
 cd cockpit/plugin; npm install; cd ../shell-russifier; npm install; cd ..
