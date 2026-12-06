@@ -1113,4 +1113,87 @@ describe('Тикет 05: Сквозная интеграция счётчико�
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it('Сторож языка в PreToolUse[2] блокирует английские update_steps / update_focus и пропускает русские планы с техтерминами', () => {
+    const tmp = makeTempDir();
+    try {
+      const dataDir = path.join(tmp, 'data');
+      const hooksCfg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'plugin', 'hooks.json'), 'utf8'));
+      const preToolArr = hooksCfg['antigravity-ru-cockpit'].PreToolUse;
+      assert.ok(
+        preToolArr.some((item) => item.matcher === 'update_steps|update_focus'),
+        'В hooks.json должен быть перехватчик update_steps|update_focus',
+      );
+
+      // Английский план (как в живой беседе 8325eb1e) -> deny
+      const engSteps = runHookCli(
+        'pre-tool-guard.mjs',
+        {
+          conversationId: 'lang-guard-1',
+          toolCall: {
+            name: 'update_steps',
+            args: {
+              steps: JSON.stringify([
+                { status: 'in_progress', title: 'Run Neon High code review on Tickets 03-05' },
+                { status: 'pending', title: 'Update traceability and commit Tickets 03-05' },
+              ]),
+            },
+          },
+        },
+        { dataDir },
+      );
+      assert.equal(engSteps.decision, 'deny');
+      assert.match(engSteps.reason, /строго на русском языке/i);
+
+      // Английский статус фокуса -> deny
+      const engFocus = runHookCli(
+        'pre-tool-guard.mjs',
+        {
+          conversationId: 'lang-guard-1',
+          toolCall: {
+            name: 'update_focus',
+            args: { focus: 'Inspecting auth token refresh flow' },
+          },
+        },
+        { dataDir },
+      );
+      assert.equal(engFocus.decision, 'deny');
+      assert.match(engFocus.reason, /строго на русском языке/i);
+
+      // Русский план со смешанными техтерминами и командами -> allow
+      const ruSteps = runHookCli(
+        'pre-tool-guard.mjs',
+        {
+          conversationId: 'lang-guard-1',
+          toolCall: {
+            name: 'update_steps',
+            args: {
+              steps: [
+                { status: 'in_progress', title: 'Прогнать npm test и git status (TDD)' },
+                { status: 'pending', title: 'Обновить traceability.md и закоммитить' },
+              ],
+            },
+          },
+        },
+        { dataDir },
+      );
+      assert.deepEqual(ruSteps, { decision: 'allow' });
+
+      // Русский фокус с техтерминами -> allow
+      const ruFocus = runHookCli(
+        'pre-tool-guard.mjs',
+        {
+          conversationId: 'lang-guard-1',
+          toolCall: {
+            name: 'update_focus',
+            args: { focus: 'Проверяю pre-tool-guard.mjs и hooks.json' },
+          },
+        },
+        { dataDir },
+      );
+      assert.deepEqual(ruFocus, { decision: 'allow' });
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

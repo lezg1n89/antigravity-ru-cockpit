@@ -42,6 +42,16 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "matcher": "update_steps|update_focus",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"./hooks/pre-tool-guard.mjs\"",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "Stop": [

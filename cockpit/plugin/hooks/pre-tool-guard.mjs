@@ -18,6 +18,19 @@ export const ALLOWED_FLASH_ENUM_RE = /^flash$/i;
 export const PRO_DOWNGRADE_TRAP_RE = /^pro$/i;
 export const FALLBACK_SENIOR_MODEL = 'gemini-4-neon-high';
 
+/**
+ * Проверяет, что видимый пользователю заголовок шага плана или статуса (update_steps / update_focus)
+ * написан исключительно латиницей без единой русской буквы (2+ латинских слова от 2 букв).
+ * Короткие техметки вроде "TDD" или русские фразы с командами ("Прогнать npm test") пропускаются.
+ */
+export function isEnglishOnlyUiText(text, minLatinWords = 2) {
+  const s = String(text || '').trim();
+  if (!s) return false;
+  if (/[А-Яа-яЁё]/.test(s)) return false;
+  const words = s.match(/[A-Za-z]{2,}/g) || [];
+  return words.length >= minLatinWords;
+}
+
 export function isForbiddenJuniorModel(
   modelStr,
   { allowHighHydrogen = false, allowFlashTierEnum = false, blockProDowngrade = false } = {},
@@ -264,6 +277,49 @@ export function handlePreToolGuard(payload = {}, { dataDir } = {}) {
         };
       }
     }
+  }
+
+  // Канал 0: Сторож русского языка для видимых планов (update_steps) и статуса фокуса (update_focus)
+  if (toolName === 'update_steps') {
+    let rawSteps = args.steps;
+    if (typeof rawSteps === 'string') {
+      try {
+        rawSteps = JSON.parse(rawSteps);
+      } catch {
+        rawSteps = null;
+      }
+    }
+    if (Array.isArray(rawSteps)) {
+      const badTitles = rawSteps
+        .map((s) => (s && typeof s.title === 'string' ? s.title.trim() : ''))
+        .filter((t) => isEnglishOnlyUiText(t, 2));
+      if (badTitles.length > 0) {
+        return {
+          decision: 'deny',
+          reason: `Пункты плана update_steps видны владельцу в чате и Пульте — перепиши их строго на русском языке (обнаружен английский: «${badTitles[0]}») и повтори вызов.`,
+        };
+      }
+    }
+    return { decision: 'allow' };
+  }
+
+  if (toolName === 'update_focus') {
+    let focusText = typeof args.focus === 'string' ? args.focus.trim() : '';
+    if (focusText.startsWith('"') && focusText.endsWith('"')) {
+      try {
+        const parsed = JSON.parse(focusText);
+        if (typeof parsed === 'string') focusText = parsed.trim();
+      } catch {
+        // Оставляем исходную строку
+      }
+    }
+    if (isEnglishOnlyUiText(focusText, 2)) {
+      return {
+        decision: 'deny',
+        reason: `Статус update_focus виден владельцу в чате и Пульте — перепиши его строго на русском языке (обнаружен английский: «${focusText}») и повтори вызов.`,
+      };
+    }
+    return { decision: 'allow' };
   }
 
   // Канал 1: invoke_subagent (разрешён Model: "flash" = Hydrogen High; перехватываются pro -> ловушка Hydrogen XHigh, flash_lite/haiku/3.8-flash/слабый Hydrogen)
