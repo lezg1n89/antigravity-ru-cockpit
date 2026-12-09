@@ -43,7 +43,7 @@ Before dispatch, look for `<project>/templates/design_spec.style.*.md`; for each
 
 ```text
 TeamCreate(team_name="visual-review-<project>", agent_type="orchestrator")
-Agent(team_name="visual-review-<project>", TypeName="self", Model="inherit", name="orchestrator", prompt=<orchestrator-prompt>)
+Agent(team_name="visual-review-<project>", TypeName="general-purpose", name="orchestrator", prompt=<orchestrator-prompt>)
 ```
 
 The orchestrator partitions N pages into batches of ≤ K (default 5) and spawns one subagent per batch in parallel; each subagent reads the fixed inputs once, then iterates its pages. The orchestrator prompt is self-contained and the single place stating dispatch shape, batch size, and forbid lists; it carries (absolute paths): `<project_path>`; the full page list with `page_role` and each successful renderer record's `canvas` (parse `design_spec.md` §IX — **fixed compatibility default**: a `design_spec.md` without §IX uses `content` for every page and flags it in the report; a missing `design_spec.md` is restored through [`failure-recovery.md`](../governance/failure-recovery.md) §3 first); batch size K (10 for token-sensitive large decks, 3 for high-fidelity short decks — rubric §6.1); iteration budget (default 1; 2 only for final-cut runs — see the appendix); the rubric path; the Style Review Focus excerpt with its wording and source path when found; the dispatch contract reference (rubric §6); and the subagent forbid list (no edits to other pages, `design_spec.md`, `spec_lock.md`, `templates/`, `animations.json`, `image_prompts.json`, `images/`).

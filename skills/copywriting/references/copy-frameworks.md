@@ -378,7 +378,7 @@ Miss any beat and the reader stalls. No discomfort = no reason to move. No visio
 
 | Beat | Where it usually lives | Example |
 |------|------------------------|---------|
-| Current discomfort | Eyebrow, subhead, or problem-framed headline | "You shouldn't have to feel awkward sending out your scheduling link" |
+| Current discomfort | Subhead or problem-framed headline | "You shouldn't have to feel awkward sending out your scheduling link" |
 | Better vision | Headline or subhead | "Scheduling that feels considerate, not one-sided" |
 | Path to action | CTA + supporting proof | "Start scheduling free" |
 
@@ -420,7 +420,7 @@ The lesson: message-market fit beats feature lists. The winning line named a rea
 
 ### Clarity Beats Cleverness (the metrics)
 
-When teams measure it, clarity is what moves the numbers. Clearer positioning and copy is associated with:
+When teams measure it, clarity is what moves the numbers. Figures cited in Corey Haines's *Founding Marketing* (Ch. 3) associate clearer positioning and copy with:
 
 - **+81% conversions**
 - **−38% sales cycle** (shorter time to close)
