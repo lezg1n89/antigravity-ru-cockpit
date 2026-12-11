@@ -4,4 +4,4 @@ description: A relentless interview to sharpen a plan or design, which also crea
 disable-model-invocation: true
 ---
 
-Call the skill instructions (via read_file) twice, for "grilling" and "domain-modeling".
+Call the SKILL.md instructions twice, for "grilling" and "domain-modeling".

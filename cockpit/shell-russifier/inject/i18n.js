@@ -13,7 +13,7 @@
   'use strict';
 
   var STORAGE_KEY = 'agy-ru:lang';
-  var TRANSLATABLE_ATTRS = ['placeholder', 'title', 'aria-label'];
+  var TRANSLATABLE_ATTRS = ['placeholder', 'title', 'aria-label', 'data-slot-out'];
 
   var IGNORED_TAGS = new Set([
     'CODE',
@@ -42,7 +42,11 @@
     '.message-bubble',
     '.markdown-body',
     '.prose',
-    '[data-message-id]',
+    '[data-testid="agent-message-bubble"]',
+    '[data-testid="user-message-content"]',
+    '[data-testid="teammate-message-content"]',
+    '[data-testid="live-user-turn"]',
+    '[data-testid="live-agent-turn"]',
     '[data-chat-message]',
     '[data-role="user"]',
     '[data-role="assistant"]',
@@ -56,7 +60,7 @@
     /^\/[a-zA-Z0-9_-]+$/,
     /^(?:Gemini|Claude|GPT|Opus|Sonnet|Haiku|Carbon|Neon|Fable|Hydrogen)\b(?!\s+(?:Models|&|\/))/,
     /^[a-z]+_[a-z0-9_]+$/,
-    /^(?:PreToolUse|PostToolUse|PreInvocation|PostInvocation|SessionStart|Stop)$/,
+    /^(?:PreToolUse|PostToolUse|PreInvocation|PostInvocation|SessionStart)$/,
     /^[A-Za-z]:\\|^\/[^\s]+\//,
   ];
 
@@ -130,6 +134,14 @@
     return false;
   }
 
+  function normalizeTypography(str) {
+    return str
+      .replace(/\u00a0/g, ' ')
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201c\u201d]/g, '"')
+      .replace(/\u2026/g, '...');
+  }
+
   function translateString(raw, lookup) {
     if (typeof raw !== 'string') return null;
     var match = raw.match(/^(\s*)([\s\S]*?)(\s*)$/);
@@ -138,20 +150,40 @@
     var core = match[2];
     var trailing = match[3];
 
-    if (!core || isProtectedText(core, lookup.protectedRegexes)) {
+    if (!core || core.length < 2) {
       return null;
     }
 
+    // Явные точные ключи словаря проверяем до общих защитных регулярок (например "Stop", "Gemini API Key")
     var translated = lookup.exact.get(core);
     if (translated === undefined) {
+      if (isProtectedText(core, lookup.protectedRegexes)) {
+        return null;
+      }
       translated = lookup.lower.get(core.toLowerCase());
     }
 
+    var normCore = null;
     if (translated === undefined) {
+      normCore = normalizeTypography(core);
+      if (normCore !== core) {
+        translated = lookup.exact.get(normCore);
+        if (translated === undefined) {
+          translated = lookup.lower.get(normCore.toLowerCase());
+        }
+      }
+    }
+
+    if (translated === undefined) {
+      var candidateForPatterns = normCore !== null ? normCore : core;
       for (var i = 0; i < lookup.patterns.length; i++) {
         var rule = lookup.patterns[i];
         if (rule.regex.test(core)) {
           translated = core.replace(rule.regex, rule.template);
+          break;
+        }
+        if (candidateForPatterns !== core && rule.regex.test(candidateForPatterns)) {
+          translated = candidateForPatterns.replace(rule.regex, rule.template);
           break;
         }
       }
@@ -174,7 +206,16 @@
       if (el.getAttribute('contenteditable') === 'true') return true;
       var role = el.getAttribute('data-role');
       if (role === 'user' || role === 'assistant') return true;
-      if (el.getAttribute('data-message-id') !== null) return true;
+      var testId = el.getAttribute('data-testid');
+      if (
+        testId === 'agent-message-bubble' ||
+        testId === 'user-message-content' ||
+        testId === 'teammate-message-content' ||
+        testId === 'live-user-turn' ||
+        testId === 'live-agent-turn'
+      ) {
+        return true;
+      }
       if (el.getAttribute('data-chat-message') !== null) return true;
       if (el.getAttribute('data-terminal') !== null) return true;
     }
@@ -368,8 +409,22 @@
           continue;
         }
 
-        var src = saved && Object.prototype.hasOwnProperty.call(saved, attr) ? saved[attr] : val;
+        var hasSavedAttr = Boolean(saved && Object.prototype.hasOwnProperty.call(saved, attr));
+        var src = hasSavedAttr ? saved[attr] : val;
         var translated = translateString(src, lookup);
+
+        // Если хост-фреймворк динамически обновил атрибут (например Pin -> Unpin, Copy -> Copied)
+        if (hasSavedAttr && val !== translated && val !== src) {
+          var freshAttr = translateString(val, lookup);
+          if (freshAttr !== null) {
+            saved[attr] = val;
+            translated = freshAttr;
+          } else {
+            delete saved[attr];
+            continue;
+          }
+        }
+
         if (translated !== null) {
           if (!saved) {
             saved = {};

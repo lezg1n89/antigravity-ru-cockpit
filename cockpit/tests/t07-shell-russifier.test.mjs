@@ -1961,3 +1961,305 @@ describe('Доска Роя (swarm_board): перевод изолированн
     engine.destroy();
   });
 });
+
+describe('Antigravity 2.39.0 (v1.2.0): закрытие пропусков движка, атрибутов, слотов анимаций и нативных меню Electron', () => {
+  it('переводит кнопку Stop, Gemini API Key, слоты data-slot-out, динамическую смену атрибутов и кнопки с data-message-id, защищая пузыри сообщений 2.39.0', () => {
+    const dict = JSON.parse(fs.readFileSync(DICT_PATH, 'utf8'));
+    const { doc, win } = createFakeDom();
+
+    // 1. Кнопка Stop и Gemini API Key больше не блокируются protectedPatterns, но модели и хуки защищены
+    const stopBtn = doc.createElement('button');
+    stopBtn.textContent = 'Stop';
+    stopBtn.setAttribute('aria-label', 'Stop');
+    doc.body.appendChild(stopBtn);
+
+    const apiKeyTitle = doc.createElement('h3');
+    apiKeyTitle.textContent = 'Gemini API Key';
+    doc.body.appendChild(apiKeyTitle);
+
+    const hookLabel = doc.createElement('span');
+    hookLabel.textContent = 'PreToolUse';
+    doc.body.appendChild(hookLabel);
+
+    const modelLabel = doc.createElement('span');
+    modelLabel.textContent = 'Gemini 4 Carbon (High)';
+    doc.body.appendChild(modelLabel);
+
+    // 2. Разбитые слоты анимации Yvb ("Thinking for " + data-slot-out + "Worked for ") и типографское многоточие "…"
+    const animWrap = doc.createElement('span');
+    animWrap.appendChild(doc.createTextNode('Thinking for '));
+    const slotOut = doc.createElement('span');
+    slotOut.setAttribute('data-slot-out', 'Thought for');
+    animWrap.appendChild(slotOut);
+    doc.body.appendChild(animWrap);
+
+    const ellipsisNode = doc.createElement('span');
+    ellipsisNode.textContent = 'Loading preview\u2026';
+    doc.body.appendChild(ellipsisNode);
+
+    // 3. Плашка шагов плана и карточки инструментов 2.39.0
+    const planChip = doc.createElement('button');
+    planChip.textContent = '3/6 steps';
+    planChip.setAttribute('aria-label', '3/6 steps. Show plan');
+    doc.body.appendChild(planChip);
+
+    const stepCard = doc.createElement('span');
+    stepCard.textContent = 'Viewed package.json:1-40';
+    doc.body.appendChild(stepCard);
+
+    // 3b. Карточки и даты экрана «Расписание задач» (Automations / Scheduled Tasks)
+    const schedFreq = doc.createElement('span');
+    schedFreq.textContent = 'Daily at 9:00 AM';
+    doc.body.appendChild(schedFreq);
+
+    const schedNext = doc.createElement('span');
+    schedNext.textContent = 'Next run tomorrow around 9:00 AM';
+    doc.body.appendChild(schedNext);
+
+    const schedHost = doc.createElement('span');
+    schedHost.textContent = '· This computer · Same conversation';
+    doc.body.appendChild(schedHost);
+
+    const schedBacklog = doc.createElement('span');
+    schedBacklog.textContent = 'Automation backlog (3)';
+    doc.body.appendChild(schedBacklog);
+
+    // 4. Кнопка действия у сообщения с data-message-id переводится, а пузырь agent-message-bubble — строго защищён
+    const msgActionBtn = doc.createElement('button');
+    msgActionBtn.setAttribute('data-testid', 'session-message-more-actions');
+    msgActionBtn.setAttribute('data-message-id', 'msg-42');
+    msgActionBtn.setAttribute('aria-label', 'Pin This Conversation');
+    msgActionBtn.textContent = 'Reply';
+    doc.body.appendChild(msgActionBtn);
+
+    const agentBubble = doc.createElement('div');
+    agentBubble.setAttribute('data-testid', 'agent-message-bubble');
+    const agentText = doc.createElement('p');
+    agentText.textContent = 'Approve & run';
+    agentBubble.appendChild(agentText);
+    doc.body.appendChild(agentBubble);
+
+    const userContent = doc.createElement('div');
+    userContent.setAttribute('data-testid', 'user-message-content');
+    userContent.textContent = 'Banked Resets';
+    doc.body.appendChild(userContent);
+
+    const engine = i18nMod.createI18nEngine({
+      document: doc,
+      window: win,
+      dictionary: dict,
+      initialLang: 'ru',
+    });
+    engine.start();
+
+    assert.equal(stopBtn.textContent, 'Остановить');
+    assert.equal(stopBtn.getAttribute('aria-label'), 'Остановить');
+    assert.equal(apiKeyTitle.textContent, 'Ключ Gemini API');
+    assert.equal(hookLabel.textContent, 'PreToolUse');
+    assert.equal(modelLabel.textContent, 'Gemini 4 Carbon (High)');
+
+    assert.equal(animWrap.firstChild.nodeValue, 'Размышляет ');
+    assert.equal(slotOut.getAttribute('data-slot-out'), 'Размышлял');
+    assert.equal(ellipsisNode.textContent, 'Загрузка предпросмотра...');
+
+    assert.equal(planChip.textContent, 'Шаги: 3/6');
+    assert.equal(planChip.getAttribute('aria-label'), 'Шаги: 3/6. Показать план');
+    assert.equal(stepCard.textContent, 'Просмотрен package.json:1-40');
+
+    assert.equal(schedFreq.textContent, 'Ежедневно в 9:00 AM');
+    assert.equal(schedNext.textContent, 'Следующий запуск завтра около 9:00 AM');
+    assert.equal(schedHost.textContent, '· Этот компьютер · Тот же диалог');
+    assert.equal(schedBacklog.textContent, 'Очередь расписания задач (3)');
+
+    assert.equal(msgActionBtn.textContent, 'Ответить');
+    assert.equal(msgActionBtn.getAttribute('aria-label'), 'Закрепить этот диалог');
+    assert.equal(agentText.textContent, 'Approve & run', 'Текст ответа модели в agent-message-bubble не должен переводиться');
+    assert.equal(userContent.textContent, 'Banked Resets', 'Текст пользователя в user-message-content не должен переводиться');
+
+    // 5. Динамическое обновление атрибута React-ом (Pin -> Unpin) не залипает на старом переводе
+    msgActionBtn.setAttribute('aria-label', 'Unpin This Conversation');
+    assert.equal(msgActionBtn.getAttribute('aria-label'), 'Открепить этот диалог');
+
+    // При переключении на EN возвращается именно новое актуальное английское значение
+    engine.setLanguage('en');
+    assert.equal(msgActionBtn.getAttribute('aria-label'), 'Unpin This Conversation');
+    assert.equal(stopBtn.textContent, 'Stop');
+
+    // Обратно на RU, а затем смена атрибута на произвольное имя файла, которого нет в словаре
+    engine.setLanguage('ru');
+    assert.equal(msgActionBtn.getAttribute('aria-label'), 'Открепить этот диалог');
+    msgActionBtn.setAttribute('aria-label', 'custom-file-notes.md');
+    assert.equal(msgActionBtn.getAttribute('aria-label'), 'custom-file-notes.md');
+
+    engine.destroy();
+  });
+
+  it('патченный main.js переводит нативные меню Electron, трей и диалоги без мутации rawMenu, поддерживает WebContentsView и переключает RU <-> EN', async () => {
+    const tmp = makeTempDir('cockpit-t07-native-menu-');
+    try {
+      const { asarPath } = await createSyntheticElectronAsar(tmp, '2.39.0-test');
+      await patchAsar({ appPath: asarPath, skipProcessCheck: true });
+
+      const patchedMain = asar.extractFile(asarPath, 'main.js').toString('utf8');
+      const ipcHandlers = new Map();
+      let appliedAppMenu = null;
+      let appliedTrayMenu = null;
+      let lastDialogOpts = null;
+      const wcvExecuted = [];
+
+      // Отдельный WebContentsView (hubWcv), которого нет в BrowserWindow.getAllWindows()
+      const wcvPluginFrame = {
+        url: 'plugin://swarm-wcv/',
+        executeJavaScript: async (code) => {
+          wcvExecuted.push(code);
+          return true;
+        },
+      };
+      const wcvMainFrame = { url: 'https://127.0.0.1:54321/' };
+      wcvMainFrame.framesInSubtree = [wcvMainFrame, wcvPluginFrame];
+      const hubWcvContents = {
+        mainFrame: wcvMainFrame,
+        on: () => {},
+      };
+
+      function FakeTray() {}
+      FakeTray.prototype.setContextMenu = function (menu) {
+        appliedTrayMenu = menu;
+      };
+      FakeTray.prototype.isDestroyed = function () {
+        return false;
+      };
+
+      function FakeMenu(items) {
+        this.items = items;
+      }
+      FakeMenu.buildFromTemplate = (tpl) =>
+        new FakeMenu(
+          tpl.map((it) => ({
+            ...it,
+            submenu: Array.isArray(it.submenu) ? FakeMenu.buildFromTemplate(it.submenu) : it.submenu,
+          })),
+        );
+      FakeMenu.setApplicationMenu = (m) => {
+        appliedAppMenu = m;
+      };
+      FakeMenu.getApplicationMenu = () => null;
+      FakeMenu.prototype.popup = function () {};
+
+      const fakeHome = path.join(tmp, 'fake-home');
+      fs.mkdirSync(fakeHome, { recursive: true });
+
+      const fakeElectron = {
+        app: {
+          isReady: () => true,
+          getAppPath: () => tmp,
+          on: () => {},
+        },
+        ipcMain: {
+          handle: (ch, fn) => ipcHandlers.set(ch, fn),
+          removeHandler: (ch) => ipcHandlers.delete(ch),
+        },
+        Menu: FakeMenu,
+        Tray: FakeTray,
+        dialog: {
+          showMessageBox: async (opts) => {
+            lastDialogOpts = opts;
+            return { response: 0 };
+          },
+        },
+        webContents: {
+          getAllWebContents: () => [hubWcvContents],
+        },
+        BrowserWindow: {
+          getAllWindows: () => [],
+        },
+      };
+
+      new vm.Script(patchedMain, { filename: 'main.js' }).runInNewContext({
+        module: { exports: {} },
+        exports: {},
+        __dirname: tmp,
+        require: (name) => {
+          if (name === 'electron') return fakeElectron;
+          if (name === 'fs') return fs;
+          if (name === 'os') return { ...os, homedir: () => fakeHome };
+          if (name === 'path') return path;
+          throw new Error('Unexpected require: ' + name);
+        },
+        console,
+        Promise,
+        WeakSet,
+      });
+
+      // Эмулируем setupApplicationMenu из dist/menu.js (ищет 'File' в исходном меню при асинхронной вставке WSL!)
+      let clickedOrigLabel = null;
+      const rawAppMenu = FakeMenu.buildFromTemplate([
+        {
+          label: 'File',
+          submenu: [
+            { label: 'New Window', accelerator: 'CmdOrCtrl+Shift+N' },
+            {
+              label: 'Check for Updates',
+              click: (menuItem) => {
+                clickedOrigLabel = menuItem.label;
+              },
+            },
+          ],
+        },
+        {
+          label: 'Help',
+          submenu: [{ label: 'Docs' }],
+        },
+      ]);
+
+      FakeMenu.setApplicationMenu(rawAppMenu);
+      assert.equal(rawAppMenu.items[0].label, 'File', 'Оригинальный объект rawAppMenu не должен мутироваться');
+      assert.equal(appliedAppMenu.items[0].label, 'Файл');
+      assert.equal(appliedAppMenu.items[0].submenu.items[0].label, 'Новое окно');
+      assert.equal(appliedAppMenu.items[0].submenu.items[1].label, 'Проверить обновления');
+      assert.equal(appliedAppMenu.items[1].label, 'Справка');
+      assert.equal(appliedAppMenu.items[1].submenu.items[0].label, 'Документация');
+
+      // Клик по переведённому пункту передаёт оригинальный английский menuItem в обработчик updater.js
+      appliedAppMenu.items[0].submenu.items[1].click({}, null, {});
+      assert.equal(clickedOrigLabel, 'Check for Updates');
+
+      // Трей и системный диалог выхода
+      const tray = new FakeTray();
+      const rawTrayMenu = FakeMenu.buildFromTemplate([
+        { label: '2 agents running', enabled: false },
+        { label: 'Open Antigravity' },
+        { label: 'Quit' },
+      ]);
+      tray.setContextMenu(rawTrayMenu);
+      assert.equal(appliedTrayMenu.items[0].label, 'Запущено агентов: 2');
+      assert.equal(appliedTrayMenu.items[1].label, 'Открыть Antigravity');
+      assert.equal(appliedTrayMenu.items[2].label, 'Выход');
+
+      await fakeElectron.dialog.showMessageBox({
+        title: 'Confirm Quit',
+        message: 'Are you sure you want to quit?',
+        detail: 'There may be agents or background tasks running.',
+        buttons: ['Cancel', 'Quit'],
+      });
+      assert.equal(lastDialogOpts.title, 'Подтверждение выхода');
+      assert.equal(lastDialogOpts.message, 'Вы действительно хотите выйти?');
+      assert.equal(lastDialogOpts.detail, 'Возможно, сейчас выполняются агенты или фоновые задачи.');
+      assert.deepEqual(lastDialogOpts.buttons, ['Отмена', 'Выход']);
+
+      // Смена языка на EN мгновенно откатывает нативные меню и доходит до WebContentsView (hubWcv)
+      await ipcHandlers.get('agy-ru:set-lang')({}, 'en');
+      assert.equal(appliedAppMenu.items[0].label, 'File');
+      assert.equal(appliedTrayMenu.items[2].label, 'Quit');
+      assert.equal(wcvExecuted.length, 1);
+      assert.match(wcvExecuted[0], /setLanguage\("en"\)/);
+
+      // Возврат на RU снова включает русский перевод меню и трея
+      await ipcHandlers.get('agy-ru:set-lang')({}, 'ru');
+      assert.equal(appliedAppMenu.items[0].label, 'Файл');
+      assert.equal(appliedTrayMenu.items[2].label, 'Выход');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
